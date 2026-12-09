@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Geopardy Wrapped 2026</title>
-<meta name="claude:search" content="A tap-through, story-style year-in-review for a friend group's daily geography game, in the spirit of Spotify Wrapped. Viewers tap through an intro, an animated leaderboard with a vote that re-ranks it, a season awards slide, one slide per player with good and bad facts, and an outro. Dark navy screens with lime and coral accents.">
+<meta name="claude:search" content="A tap-through, story-style year-in-review for a friend group's daily geography game, in the spirit of Spotify Wrapped. Viewers tap through an intro, a leaderboard told as a mountain climb, with a vote that slides flags along the trail, a season awards title and one trophy slide per award, one slide per player with stats, a daily score chart and fun facts, then a group stats slide, one slide per player reached by flying across a dotted globe between each player's city, and an outro. A turning dotted globe opens it. Dark navy screens with lime and coral accents.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -28,11 +28,21 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .bars{position:absolute;z-index:5;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;display:flex;gap:4px}
 .bars i{flex:1;height:3px;border-radius:2px;background:rgba(244,241,232,.25)}
 .bars i.done{background:var(--ink)}
-.slide{position:absolute;inset:0;padding:52px 22px 26px;display:flex;flex-direction:column;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .35s}
-.slide.on{opacity:1;visibility:visible}
-.slide .r{opacity:0;transform:translateY(14px)}
-.slide.on .r{animation:rise .55s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--d,0)*90ms)}
+.slide{position:absolute;z-index:1;inset:0;padding:52px 22px 26px;display:flex;flex-direction:column;overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .7s cubic-bezier(.65,0,.35,1),visibility 0s .7s}
+.slide.past{transform:translateY(-100%)}
+.slide.on{transform:none;visibility:visible;transition:transform .7s cubic-bezier(.65,0,.35,1),visibility 0s}
+.slide .r{opacity:0;transform:translateY(12px)}
+.slide.on .r{animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--base,450ms) + var(--d,0) * var(--step,160ms))}
 @keyframes rise{to{opacity:1;transform:none}}
+.award .trophy.r{transform:translateY(40px) scale(.9)}
+.slide.on .trophy.r{animation:rise 1.1s cubic-bezier(.2,.8,.2,1.15) forwards}
+#globe{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;transform:translateY(100%);transition:transform .7s cubic-bezier(.65,0,.35,1)}
+#globe.show{transform:none}
+#globe.up{transform:translateY(-100%)}
+.pl.on .r{animation:none}
+.pl{--base:0ms}
+.pl.on.arrived .r{animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--base,450ms) + var(--d,0) * var(--step,160ms))}
+.pl .tile.ins{background:#151b38;border:1.5px solid rgba(244,241,232,.12)}.pl .tile.ins .num{color:var(--lime)}
 .eyebrow{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:14px;color:var(--lime);margin-top:18px}
 .lede{color:var(--dim);font-size:15px;margin:10px 0 0}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -52,58 +62,75 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 </style>
 <main class="deck" id="deck" aria-live="polite">
 <div class="bars" id="bars" aria-hidden="true"></div>
+<canvas id="globe" aria-hidden="true"></canvas>
 
 <section class="slide" data-name="intro">
-<svg class="r" aria-hidden="true" width="320" height="320" viewBox="0 0 340 340" style="position:absolute;right:-110px;top:110px;--d:2">
-<g fill="none" stroke="#C6F432"><circle cx="170" cy="170" r="160" stroke-width="2"/><ellipse cx="170" cy="170" rx="70" ry="160" opacity=".6"/><ellipse cx="170" cy="170" rx="125" ry="160" opacity=".4"/><path d="M10 170h320M30 95h280M30 245h280" opacity=".5"/></g>
-<circle cx="120" cy="140" r="9" fill="#FF6B4A"/><circle cx="120" cy="140" r="20" fill="none" stroke="#FF6B4A" stroke-width="2"/>
+<canvas id="introGlobe" class="r" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;--d:2"></canvas>
+<h1 class="r" style="font-size:64px;margin-top:58px;position:relative;--d:1">Geopardy<br>Wrapped<br><span style="color:var(--lime)">2026</span></h1>
+<p class="lede r" style="max-width:250px;font-size:17px;position:relative;--d:2">Since 31 March, eight of us tapped the globe every morning. Here is how it went.</p>
+<div style="margin-top:auto;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" id="introStats"></div>
+<div class="foot">Swipe up or tap to go on</div>
+</section>
+
+<section class="slide" data-name="leaderboard" style="padding:0;overflow:hidden">
+<svg id="mt" style="position:absolute;inset:0;width:100%;height:100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The leaderboard as a mountain climb: each player is a camp on the trail, the champion at the summit">
+<polygon points="-60,700 10,600 28,560 40,520 52,500 70,470 85,452 98,430 104,405 118,385 122,350 138,330 150,305 158,280 166,250 172,222 180,200 190,180 200,152 208,170 216,182 224,206 232,226 244,240 255,258 262,290 272,318 285,350 292,380 305,400 318,430 330,470 352,540 400,700" fill="#18214a"/>
+<polygon points="200,152 208,170 216,182 224,206 232,226 244,240 255,258 262,290 272,318 285,350 292,380 305,400 318,430 330,470 352,540 400,700 300,700 268,560 246,430 226,310 212,220" fill="#121a3c"/>
+<polygon points="-60,700 18,580 44,566 62,548 92,600 120,700" fill="#0f1534"/>
+<polygon points="232,700 276,590 300,548 318,534 336,520 360,540 400,700" fill="#0f1534"/>
+<rect x="-400" y="640" width="1200" height="400" fill="#0f1534"/>
+<g fill="#26326a"><polygon points="58,560 68,546 76,552 80,562"/><polygon points="248,474 258,458 266,462 272,476"/><polygon points="106,470 114,458 122,463 126,472"/><polygon points="186,404 194,390 202,394 208,406"/><polygon points="298,566 306,552 314,556 320,568"/><polygon points="166,252 172,242 178,246 182,254"/><polygon points="140,520 146,511 152,514 156,522"/><polygon points="212,560 219,548 226,552 230,562"/><polygon points="270,400 276,390 282,394 286,404"/><polygon points="128,372 134,362 140,366 144,374"/><polygon points="236,330 241,321 247,324 250,332"/></g>
+<g id="snow" fill="#F4F1E8"><polygon points="180,200 190,180 200,152 208,170 216,182 224,206 214,213 207,200 199,216 191,205 184,214" opacity=".92"/><polygon points="150,305 158,286 164,296 168,306 160,310" opacity=".7"/><polygon points="232,226 244,240 238,247 230,236" opacity=".7"/><polygon points="122,350 132,338 138,349 130,354" opacity=".55"/><polygon points="262,290 270,302 263,308 257,298" opacity=".6"/><polygon points="172,222 176,212 182,220 177,226" opacity=".7"/></g>
+<g id="trees"></g>
+<path id="done" d="" fill="none" stroke="#C6F432" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="camps"></g>
+<g id="climber"><g id="cfig">
+<line id="leg1" x1="0" y1="-6" x2="-2" y2="0" stroke="#F4F1E8" stroke-width="1.7" stroke-linecap="round"/><line id="leg2" x1="0" y1="-6" x2="2" y2="0" stroke="#F4F1E8" stroke-width="1.7" stroke-linecap="round"/>
+<g id="pf3"><line x1="-6.6" y1="-18" x2="-7.6" y2="-25" stroke="#F4F1E8" stroke-width=".8"/><polygon points="-7.6,-25 -11.4,-24 -7.3,-22.8" fill="#FF8A6F"/></g>
+<g id="pf2"><line x1="-5" y1="-18" x2="-5.6" y2="-27" stroke="#F4F1E8" stroke-width=".8"/><polygon points="-5.6,-27 -9.8,-25.9 -5.4,-24.6" fill="#FF8A6F"/></g>
+<g id="pf1"><line x1="-3.4" y1="-18" x2="-3.6" y2="-29.5" stroke="#F4F1E8" stroke-width=".9"/><polygon points="-3.6,-29.5 -8.4,-28.2 -3.5,-26.8" fill="#C6F432"/></g>
+<rect x="-7.6" y="-19" width="5.6" height="12" rx="1.6" fill="#C6F432"/><rect x="-8" y="-8.4" width="6.4" height="2.4" rx="1.2" fill="#FF8A6F"/><line x1="-7.6" y1="-14" x2="-2" y2="-14" stroke="#0B1026" stroke-width=".5" opacity=".5"/>
+<rect x="-2.6" y="-13.5" width="5.4" height="8" rx="2" fill="#FF8A6F"/>
+<circle cx="0.4" cy="-16" r="2.5" fill="#e9c9a8"/><path d="M-2.5,-16 Q0.4,-21 3.3,-16 Z" fill="#8a6f4a"/><rect x="-2.6" y="-16.6" width="6" height="1.3" rx="0.6" fill="#d9c7a0"/>
+</g></g>
 </svg>
-<div class="eyebrow r" style="margin-top:44px">Geopardy presents</div>
-<h1 class="r" style="font-size:64px;margin-top:14px;position:relative;--d:1">Geopardy<br>Wrapped<br><span style="color:var(--lime)">2026</span></h1>
-<p class="lede r" style="max-width:250px;font-size:17px;--d:2">Since 31 March, eight of us tapped the globe every morning. Here is how it went.</p>
-<div class="r" style="margin-top:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;--d:3" id="introStats"></div>
-<div class="foot">Tap the right side to go on</div>
+<div style="position:absolute;left:0;right:0;top:0;padding:52px 22px 16px;background:linear-gradient(#0B1026 75%,rgba(11,16,38,0))">
+<div class="eyebrow" style="margin-top:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-.02em">The leaderboard</div>
+<h1 style="font-size:20px;margin-top:6px;font-weight:500">Who reached the summit?</h1>
+<p class="lede" id="lbSub" style="font-size:13px;margin-top:6px">Average final score</p>
+</div>
+<div id="lbCtl" class="wait" style="position:absolute;left:0;right:0;bottom:0;padding:18px 22px 26px;background:linear-gradient(rgba(11,16,38,0),#0B1026 22%)"></div>
+<style>#lbCtl{transition:opacity .5s}#lbCtl.wait{opacity:0;pointer-events:none}
+#mt{opacity:0}.slide.on #mt{animation:mtrise 1.8s cubic-bezier(.2,.7,.2,1) 2.4s both}
+@keyframes mtrise{from{opacity:0;transform:translateY(55%)}to{opacity:1;transform:none}}</style>
 </section>
 
-<section class="slide" data-name="leaderboard">
-<div class="eyebrow">The leaderboard</div>
-<h1 style="font-size:28px;margin-top:6px">Who really ruled the globe?</h1>
-<p class="lede" id="lbSub" style="font-size:13px;margin-top:6px">Average final score, 30+ games to qualify</p>
-<style>
-.lb{position:relative;margin-top:16px;flex:1 1 410px;max-height:410px;min-height:280px}
-.row{position:absolute;left:0;right:0;height:var(--rh,46px);display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;background:var(--card);border:1.5px solid transparent;transition:top .9s cubic-bezier(.65,0,.35,1) .6s,background .4s .6s,border-color .4s .6s,opacity .3s}
-.row .rk{width:24px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px}
-.row .nm{flex:1;font-weight:600;font-size:15px;line-height:1.2}
-.row .gm{display:block;font-weight:400;font-size:11.5px;color:var(--dim);opacity:0;transition:opacity .4s}
-.lb.counts .gm{opacity:1}
-.row .av{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px}
-.row.hide{opacity:.5}
-.row.top{background:rgba(198,244,50,.16);border-color:var(--lime)}
-.row.top .rk{color:var(--lime)}
-.row.low{background:rgba(255,107,74,.12);border-color:rgba(255,107,74,.6)}
-</style>
-<div class="lb" id="lb"></div>
-<div style="margin-top:auto" id="lbCtl"></div>
+<section class="slide" data-name="awards" style="justify-content:center">
+<div class="eyebrow" style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-.02em">Season awards</div>
+<h1 style="font-size:20px;margin-top:10px;font-weight:500">And the trophies go to…</h1>
+<p class="lede" style="font-size:14px;margin-top:14px">Six trophies. One at a time.</p>
 </section>
+<div id="awardSlides"></div>
 
-<section class="slide" data-name="awards">
-<div class="eyebrow">Season awards</div>
-<h1 style="font-size:28px;margin-top:6px">And the trophies go to…</h1>
-<div class="grid2" id="awards" style="margin-top:16px"></div>
-<div class="tile r" id="nightmare" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;--d:9"></div>
-<div class="foot" style="text-align:left">Next: one slide for each of you, with the good and the bad.</div>
+<section class="slide" data-name="players-intro" style="justify-content:center">
+<div class="eyebrow" style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-.02em">The players</div>
+<h1 style="font-size:20px;margin-top:10px;font-weight:500">Eight of us, from Kochi to Dubai</h1>
+<p class="lede" style="font-size:14px;margin-top:14px">One slide each: the numbers, the highs and the lows.</p>
 </section>
-
 <div id="players"></div>
+<section class="slide" data-name="group">
+<div class="eyebrow">The group</div>
+<h1 style="font-size:28px;margin-top:6px">We all got better</h1>
+<p class="lede r" style="font-size:14px;margin-top:6px">Group average by month, everyone's games combined.</p>
+<div class="r tile" style="margin-top:12px;padding:14px 10px 8px;--d:1"><svg id="trend" viewBox="0 0 340 170" width="100%" role="img" aria-label="Group average by month, rising from 869 in April to 898 in November"></svg></div>
+<div class="grid2" id="groupStats" style="margin-top:8px"></div>
+<div class="foot" style="text-align:left">One more thing…</div>
+</section>
 
 <section class="slide" data-name="outro">
 <div class="eyebrow">That's a wrap</div>
-<h1 class="r" style="font-size:40px;margin-top:8px">The 2026 season in one card</h1>
-<div class="r tile" style="margin-top:18px;padding:18px;background:var(--lime);color:var(--bg);--d:1">
-<small style="color:var(--bg);opacity:.8">Champion</small>
-<div class="num" style="font-size:44px">Goutham</div>
-<div style="font-weight:600">931.7 average over 233 games</div>
-</div>
+<h1 class="r" style="font-size:34px;margin-top:8px">The 2026 season in one card</h1>
+<div class="tile r" id="miniBoard" style="margin-top:16px;padding:12px 14px;background:#151b38"></div>
 <div class="grid2" id="outroStats" style="margin-top:8px"></div>
 <p class="lede r" style="font-size:16px;color:var(--ink);--d:6">Streaks reset on 1 January. See you on the globe tomorrow.</p>
 <button class="btn ghost" id="again" style="margin-top:auto">Watch again</button>
@@ -114,120 +141,490 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 {
 // ---- All content lives here: edit freely while tinkering ----
 const DATA = {
-  labels: { good: 'The highlights', bad: 'The roast' },
-  intro: [['1,186', 'games played'], ['8', 'players'], ['480', 'perfect 100s', true]],
+  labels: { insights: 'Insights' },
+  intro: [['8', 'players'], ['1,186', 'scores posted'], ['252', 'days of MapTap'], ['480', 'perfect scores', true]],
   board: [
     ['Goutham', 931.7, 233], ['Achu', 894.4, 206], ['Shrinitha', 882.1, 114], ['Hari', 874.9, 168],
     ['Pam', 868.8, 57], ['Stu', 858.1, 161], ['Karim', 837.6, 52], ['Rishabh', 836.9, 195]
   ],
+  // [shape, award, winner, stat, one line on what it means]
   awards: [
-    ['Most perfect rounds', 'Goutham', '224', 'good'], ['Most consistent', 'Goutham', '±49', 'good'],
-    ['Most daily wins', 'Goutham', '158 days', 'good'], ['Best single day', 'Goutham', '993', 'good'],
-    ['Longest streak', 'Rishabh', '128 days', ''], ['Most improved', 'Hari', '+39 avg', ''],
-    ['Worst single day', 'Stu', '524', 'bad'], ['Biggest round swing', 'Stu', '100 → 0', 'bad']
+    ['target', 'Most perfect rounds', 'Goutham', '224', 'perfect 100s this season'],
+    ['crown', 'Most consistent', 'Goutham', '±49', 'the steadiest scores in the group, day after day'],
+    ['medal', 'Most daily wins', 'Goutham', '158 days', 'with the top score of everyone who posted'],
+    ['calendar', 'Longest streak', 'Rishabh', '128 days', 'in a row without missing a morning'],
+    ['chart', 'Most improved', 'Hari', '+39', 'average up from 860 to 899 after August'],
+    ['coaster', 'Rollercoaster', 'Stu', '100 → 0', 'a perfect round and a zero on the same day, 26 June']
   ],
-  nightmare: ['Group nightmare day', '21 July · 6 players', '692 avg'],
+  // [name, tag, rank, average, best score, best date, perfect 100s, city, insights [big, text, label]]
   players: [
-    ['Rishabh', 'Always There, Never First', '#8 · 836.9 average · 195 games',
-      [['128 days', 'Longest streak in the group. Nobody showed up more.'], ['974', 'Best day, on 18 May.']],
-      ['91', 'Days finishing last. Also the most zeros in the group: 5 rounds scored nothing.']],
-    ['Karim', 'The Tourist', '#7 · 837.6 average · 52 games',
-      [['+0.7', 'Edged Rishabh on average. Only just.'], ['954', 'Best day, on 17 June.']],
-      ['73.8', 'Round 5 average, joint lowest in the group. On 25 June: a 0 in round 5 and a 599.']],
-    ['Stu', 'The Rollercoaster', '#6 · 858.1 average · 161 games',
-      [['984', 'Best day, on 23 May. Joint second-best score of the season.'], ['75–39', 'Head to head against Rishabh.']],
-      ['100 → 0', '26 June: a perfect first round and a zero in the last. Plus the worst score of the season, 524.']],
-    ['Pam', 'The Ghost', '#5 · 868.8 average · 57 games',
-      [['968', 'Best day, on 16 May.'], ['905', 'Average on Mondays, her best day of the week.']],
-      ['4', 'Games since August, after 53 before it.']],
-    ['Hari', 'The Comeback Kid', '#4 · 874.9 average · 168 games',
-      [['+39', 'Average up from 860 to 899 after August. Most improved in the group.'], ['979', 'Best day, on 15 July.']],
-      ['32–55', 'Head to head against Shrinitha. Also: 587 on day one, still his worst ever.']],
-    ['Shrinitha', 'The Sprinter', '#3 · 882.1 average · 114 games',
-      [['78–29', 'Head to head against Rishabh.'], ['23', 'Days over 950, third most in the group.']],
-      ['79.6', 'Round 5 average, 15 points below her round 1. On 21 June: a 4 in round 5.']],
-    ['Achu', 'The Sharpshooter', '#2 · 894.4 average · 206 games',
-      [['154', 'Perfect rounds. Only Goutham has more.'], ['117–33', 'Head to head against Rishabh.']],
-      ['45–143', 'Head to head against Goutham. And no, the 1,822 on 16 June does not count.']],
-    ['Goutham', 'The Final Boss', '#1 · 931.7 average · 233 games',
-      [['158', 'Days with the top score. Last only once all season.'], ['99', 'Days over 950. Achu is next with 43.']],
-      ['695', '21 November, his only score under 700. Even bosses blink.']]
-  ],
-  outro: [['1,186', 'games played'], ['480', 'perfect 100s'], ['Round 5', 'hardest round, 80.7 avg'], ['15 Nov', 'best group day, 974 avg']]
+    ["Karim", "The Tourist", 7, 837.6, 954, "17 June", 1, "Kochi", [["+0.7", "Edged Rishabh on average. Only just.", "Photo finish"], ["87.0", "Round 4 average: only 1.7 points off the group average, his best round against the group.", "Round 4 regular"], ["73.8", "Round 5 average, joint lowest in the group.", "Round 5 blues"], ["599", "His worst day, on 25 June, thanks to a 0 in round 5.", "Season low"]]], ["Rishabh", "Always There, Never First", 8, 836.9, 974, "18 May", 6, "Bengaluru", [["128 days", "Longest streak in the group. Nobody showed up more.", "Iron streak"], ["91", "Days finishing last of everyone who posted.", "Bottom of the day"], ["5", "Rounds scored zero, the most in the group.", "Zero club"]]], ["Pam", "The Ghost", 5, 868.8, 968, "16 May", 6, "Bengaluru", [["88.9", "Round 4 average, her strongest round: the only one where she beats the group average.", "Round 4 specialist"], ["905", "Average on Mondays, her best day of the week.", "Monday energy"], ["4", "Games since August, after 53 before it.", "Gone quiet"]]], ["Hari", "The Comeback Kid", 4, 874.9, 979, "15 July", 7, "Bengaluru", [["82.4", "Round 5 average, third best in the group. Below the group average in rounds 1 to 4, then above it in round 5, the round that counts triple. Like Dhoni, he finishes it off.", "Thala for a reason"], ["+39", "Average up from 860 to 899 after August. Most improved in the group.", "Most improved"], ["32–55", "Head to head against Shrinitha.", "Head to head"], ["587", "Day one, 31 March. Still his worst score of the season.", "Rough start"]]], ["Shrinitha", "The Sprinter", 3, 882.1, 973, "23 May", 18, "Bengaluru", [["78–29", "Head to head against Rishabh.", "Head to head"], ["23", "Days over 950, third most in the group.", "950 club"], ["4 of 5", "Rounds where she beats the group average.", "Above average"], ["79.6", "Round 5 average: 15 points below her round 1. On 21 June she scored 4 in it.", "The one that got away"]]], ["Stu", "The Rollercoaster", 6, 858.1, 984, "23 May", 64, "London", [["95.4", "Round 1 average: the second-best opener in the group, behind only Goutham.", "The opener"], ["7th", "Where that opener ranks by round 5, with a 77.0 average.", "Running out of steam"], ["100 → 0", "26 June: a perfect first round and a zero in the last.", "Rollercoaster"], ["524", "4 October: the lowest score anyone posted all season.", "Season low"], ["75–39", "Head to head against Rishabh.", "Head to head"]]], ["Achu", "The Sharpshooter", 2, 894.4, 984, "15 July", 154, "London", [["2nd", "In average, perfect 100s, daily wins, days over 950, consistency, round 5 average and days with every round 95+. Joint 2nd on best day too. Always behind Goutham.", "Second in everything"], ["45", "Days he beat Goutham, more than anyone else managed. Goutham still won 143. And no, the 1,822 on 16 June does not count.", "Goutham's nemesis"], ["100–41", "Head to head against Stu.", "The London derby"], ["117–33", "Head to head against Rishabh.", "Head to head"]]], ["Goutham", "The Final Boss", 1, 931.7, 993, "27 November", 224, "Dubai", [["158", "Days with the top score. Last only once all season.", "Daily winner"], ["99", "Days over 950. Achu is next with 43.", "950 club"], ["4", "Scores of 990 or more. Nobody else got above 984.", "990 club"], ["695", "21 November, his only score under 700. Six days later he posted his best ever, 993.", "Even bosses blink"]]]],
+  trend: [['Apr', 868.6], ['May', 877.3], ['Jun', 880.1], ['Jul', 863.4], ['Aug', 886.6], ['Sep', 885.6], ['Oct', 888.5], ['Nov', 898.0]],
+  group: [['21 Jul', 'our nightmare day: 692 average across 6 of us'], ['24', 'photo finishes: same score, same day'], ['13', 'days when all 8 of us posted. Full house.'], ['Sun', 'Sunday scaries: our worst day, 869 average'], ['Thu', 'Thursday is our best day, 892 average']],
+  outro: [['Round 5', 'hardest round, 80.7 avg'], ['15 Nov', 'best group day, 974 avg']]
 };
 const OFTEN_MIN = 100;
+const BAR_FLOOR = 500, BAR_TOP = 940; // leaderboard bar scale: a bar's length is its average between these two
+// Every player's final score per day from SEASON_START (0 = no card that day)
+const SEASON_START = '2026-03-31', SEASON_END = '2026-12-31';
+const DAILY = {"Hari":[587,759,896,903,805,874,869,871,920,874,914,874,748,859,0,0,826,884,0,916,0,801,743,909,881,883,0,740,655,893,872,826,770,868,915,806,805,851,899,861,915,657,900,873,928,951,969,957,940,854,926,906,733,863,941,960,902,654,856,796,0,968,855,925,726,957,845,934,691,951,888,926,946,884,0,0,925,867,952,869,919,895,0,862,0,880,853,0,832,0,866,730,0,819,789,0,0,805,763,917,0,938,0,850,0,841,979,862,873,827,939,0,620,825,0,941,861,922,0,840,902,942,845,0,0,930,866,758,0,872,850,914,946,0,886,909,0,867,948,0,893,0,889,902,904,0,919,0,0,900,943,0,943,0,844,0,0,0,893,924,0,933,856,0,0,0,0,941,924,890,0,875,0,0,0,0,0,0,0,0,912,0,0,866,835,946,0,886,889,0,906,919,888,0,769,910,814,931,0,907,886,0,0,893,933,923,0,0,0,0,906,872,0,0,0,0,905,0,925,0,0,0,0,927,0,950,0,931,0,960,912,0,935,938,0,966,666,877,946,875,0,0,0,949,0,0,935,851,0,943,0,0],"Goutham":[747,983,882,972,0,0,0,961,975,873,969,945,798,0,938,923,0,920,963,920,914,979,874,934,849,794,926,958,790,937,981,808,909,950,923,951,971,889,931,915,897,894,958,961,942,980,964,979,961,966,946,954,718,989,970,953,921,876,985,972,866,977,880,974,959,960,919,929,700,966,949,952,946,931,935,972,969,962,963,987,944,924,946,918,931,936,944,866,923,934,967,931,991,885,953,868,933,979,926,951,857,960,913,791,842,875,984,899,921,928,976,905,900,953,0,951,895,960,976,896,921,979,947,965,946,906,982,869,981,924,962,982,973,918,975,0,972,986,960,964,924,904,931,955,922,926,926,979,945,968,975,957,991,917,864,882,949,956,918,966,901,931,968,915,871,861,939,981,951,977,988,963,967,0,975,938,965,847,920,949,925,0,925,892,893,959,931,970,902,952,911,0,950,0,947,968,970,927,871,948,945,0,875,933,958,938,0,942,945,816,984,946,959,921,0,951,924,899,944,956,0,954,969,921,948,0,929,972,990,982,969,0,900,945,917,695,959,932,950,933,967,993,929,923,0,908,935,940,936,984,880,0],"Rishabh":[0,936,860,916,824,798,854,841,937,764,935,788,896,862,875,784,803,785,864,839,847,817,786,906,811,756,668,545,707,874,946,898,786,906,919,708,874,805,766,774,700,758,887,910,887,936,960,924,974,798,903,880,679,870,746,952,851,784,869,670,829,923,871,919,749,916,910,941,690,887,907,907,909,891,937,898,900,859,952,808,923,846,682,892,859,880,764,895,731,873,783,735,816,882,789,875,751,802,663,945,838,922,849,805,756,845,950,808,879,873,898,887,623,811,740,796,754,790,654,798,876,878,800,731,852,808,773,766,897,0,809,759,785,910,818,0,681,862,0,838,895,755,0,793,937,736,823,924,774,727,939,0,0,928,840,0,761,783,788,713,849,912,880,824,837,0,0,0,907,0,818,856,0,0,0,0,0,0,0,0,0,0,0,0,881,0,0,661,833,0,0,859,0,0,882,0,820,0,849,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,928,872,903,937,0,905,0,0,0,962,0,0,893,0,848,886,894,966,850,0,629,561,835,931,886,966,917,810,822,903,941,845,747,847,770,843],"Shrinitha":[0,843,0,955,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,648,0,911,817,0,796,897,928,783,820,937,0,0,916,966,960,953,0,944,936,809,973,950,929,937,673,966,813,0,960,839,919,0,960,897,0,692,959,920,966,941,860,957,958,916,929,971,868,951,903,644,0,921,874,806,817,0,780,915,865,763,913,765,951,969,817,911,944,840,916,904,877,823,887,946,873,879,861,914,669,0,946,903,930,884,967,964,853,914,910,822,905,902,850,888,787,0,844,903,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,963,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,902,0,0,0,0,0,0,0,0,0,0,0,841,0,0,0,0,0,0,0,0,0,0,0,0,0,0,863,0,829,0,0,0,810,952,882,0,0,0,0,0,0,0,0,0,0,0,0,944,948,896,692,887,0,906,836,873,925,0,943,0,956,967,865,754,933,677,874],"Achu":[0,930,0,962,876,0,0,900,960,883,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,934,912,747,922,973,798,0,930,942,872,879,738,0,849,703,890,0,0,0,971,969,971,974,898,967,958,725,900,938,938,936,806,958,735,956,0,839,958,867,0,899,938,694,0,921,920,973,865,968,969,821,911,973,0,0,927,709,0,0,953,907,906,915,742,889,873,802,867,0,928,0,672,888,0,0,837,0,827,759,0,984,973,877,865,935,926,659,779,924,925,866,943,902,852,925,933,803,913,947,0,934,0,0,0,931,960,936,0,932,965,0,941,979,915,894,894,943,946,941,916,0,958,917,873,963,904,902,887,855,818,971,880,859,914,626,945,967,916,871,813,912,966,942,934,941,913,853,818,902,927,956,893,885,923,907,886,908,813,885,949,947,646,0,898,865,910,889,823,817,968,890,907,756,952,922,918,908,950,830,920,955,890,930,865,931,919,925,900,958,963,922,819,896,914,869,918,847,940,910,651,867,885,951,980,952,910,959,952,937,699,950,888,901,895,915,964,884,933,893,958,945,883,711,961,908,898],"Pam":[0,0,0,905,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,826,531,871,782,761,0,824,0,876,874,915,893,0,890,914,968,939,949,856,931,918,659,0,0,944,903,670,908,741,0,0,0,0,856,951,910,909,705,966,908,930,962,838,928,953,922,862,950,0,0,0,0,895,879,931,830,0,807,0,884,735,755,0,0,873,0,0,0,944,0,908,854,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,962,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,806,0,0,907,921,834,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Stu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,984,839,907,0,856,956,710,819,0,0,760,863,913,804,762,845,942,920,922,970,852,911,905,957,943,968,813,944,620,614,932,930,868,803,569,872,0,888,910,850,873,910,799,940,975,0,881,841,881,848,780,575,654,943,849,868,894,908,0,661,913,817,650,913,943,978,842,951,928,783,0,881,966,880,806,908,774,769,923,914,0,921,881,719,937,759,850,895,786,635,832,897,883,865,972,796,822,912,887,957,872,860,720,899,820,807,720,749,873,904,914,869,876,854,927,792,872,959,921,901,755,969,931,850,811,840,895,866,892,0,916,876,939,927,524,880,869,829,846,819,875,874,896,789,0,914,953,911,931,842,916,786,0,914,839,832,725,943,880,909,846,0,854,836,909,943,908,0,953,0,892,0,670,0,651,911,0,0,0,0,968,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Karim":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,935,852,853,793,910,854,864,945,865,939,881,897,837,954,920,757,789,0,807,924,865,599,0,839,753,947,782,813,886,754,0,745,760,710,912,862,0,840,0,0,871,0,869,795,0,871,0,687,0,0,816,818,0,949,889,0,843,0,622,880,0,0,0,931,831,748,0,0,817,0,0,0,0,0,0,872,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,803,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]};
+const CITIES = { Bengaluru: [77.59, 12.97], Kochi: [76.27, 9.93], London: [-0.13, 51.51], Dubai: [55.27, 25.2] };
+// Hand-traced coarse land outline, sampled as [lon, lat] dots (see land.py)
+const LAND = [-73.8,-52.4,-70.8,-52.4,-72.2,-50.6,-69.4,-50.6,-73.4,-48.8,-70.7,-48.8,-74.4,-47.0,-71.8,-47.0,-69.1,-47.0,-72.7,-45.2,-70.2,-45.2,-67.6,-45.2,-73.5,-43.4,-71.0,-43.4,-68.5,-43.4,-66.0,-43.4,-71.7,-41.6,-69.3,-41.6,-66.9,-41.6,-72.2,-39.8,-69.9,-39.8,-67.5,-39.8,-65.2,-39.8,-72.6,-38.0,-70.4,-38.0,-68.1,-38.0,-65.8,-38.0,-63.5,-38.0,-61.2,-38.0,-58.9,-38.0,142.1,-38.0,144.4,-38.0,146.6,-38.0,-72.9,-36.2,-70.7,-36.2,-68.5,-36.2,-66.2,-36.2,-64.0,-36.2,-61.8,-36.2,-59.5,-36.2,-57.3,-36.2,139.0,-36.2,141.2,-36.2,143.4,-36.2,145.7,-36.2,147.9,-36.2,150.1,-36.2,-70.9,-34.4,-68.7,-34.4,-66.6,-34.4,-64.4,-34.4,-62.2,-34.4,-60.0,-34.4,-57.8,-34.4,-55.7,-34.4,20.7,-34.4,116.7,-34.4,118.9,-34.4,136.3,-34.4,138.5,-34.4,140.7,-34.4,142.9,-34.4,145.0,-34.4,147.2,-34.4,149.4,-34.4,-71.0,-32.6,-68.9,-32.6,-66.8,-32.6,-64.6,-32.6,-62.5,-32.6,-60.3,-32.6,-58.2,-32.6,-56.1,-32.6,-53.9,-32.6,18.7,-32.6,20.8,-32.6,23.0,-32.6,25.1,-32.6,27.3,-32.6,114.9,-32.6,117.0,-32.6,119.1,-32.6,121.3,-32.6,123.4,-32.6,125.5,-32.6,134.1,-32.6,136.2,-32.6,138.4,-32.6,140.5,-32.6,142.6,-32.6,144.8,-32.6,146.9,-32.6,149.0,-32.6,151.2,-32.6,-71.0,-30.8,-68.9,-30.8,-66.8,-30.8,-64.7,-30.8,-62.6,-30.8,-60.6,-30.8,-58.5,-30.8,-56.4,-30.8,-54.3,-30.8,-52.2,-30.8,19.1,-30.8,21.2,-30.8,23.3,-30.8,25.4,-30.8,27.5,-30.8,29.6,-30.8,115.5,-30.8,117.6,-30.8,119.7,-30.8,121.8,-30.8,123.9,-30.8,126.0,-30.8,128.0,-30.8,130.1,-30.8,132.2,-30.8,134.3,-30.8,136.4,-30.8,138.5,-30.8,140.6,-30.8,142.7,-30.8,144.8,-30.8,146.9,-30.8,149.0,-30.8,151.1,-30.8,-70.9,-29.0,-68.9,-29.0,-66.8,-29.0,-64.7,-29.0,-62.7,-29.0,-60.6,-29.0,-58.6,-29.0,-56.5,-29.0,-54.5,-29.0,-52.4,-29.0,-50.3,-29.0,17.6,-29.0,19.6,-29.0,21.7,-29.0,23.7,-29.0,25.8,-29.0,27.9,-29.0,29.9,-29.0,32.0,-29.0,116.4,-29.0,118.4,-29.0,120.5,-29.0,122.5,-29.0,124.6,-29.0,126.6,-29.0,128.7,-29.0,130.8,-29.0,132.8,-29.0,134.9,-29.0,136.9,-29.0,139.0,-29.0,141.1,-29.0,143.1,-29.0,145.2,-29.0,147.2,-29.0,149.3,-29.0,151.3,-29.0,-70.7,-27.2,-68.7,-27.2,-66.7,-27.2,-64.6,-27.2,-62.6,-27.2,-60.6,-27.2,-58.6,-27.2,-56.5,-27.2,-54.5,-27.2,-52.5,-27.2,-50.5,-27.2,16.3,-27.2,18.3,-27.2,20.4,-27.2,22.4,-27.2,24.4,-27.2,26.4,-27.2,28.5,-27.2,30.5,-27.2,32.5,-27.2,115.5,-27.2,117.5,-27.2,119.5,-27.2,121.5,-27.2,123.6,-27.2,125.6,-27.2,127.6,-27.2,129.6,-27.2,131.7,-27.2,133.7,-27.2,135.7,-27.2,137.7,-27.2,139.8,-27.2,141.8,-27.2,143.8,-27.2,145.8,-27.2,147.9,-27.2,149.9,-27.2,151.9,-27.2,-70.4,-25.4,-68.4,-25.4,-66.4,-25.4,-64.4,-25.4,-62.4,-25.4,-60.4,-25.4,-58.5,-25.4,-56.5,-25.4,-54.5,-25.4,-52.5,-25.4,-50.5,-25.4,-48.5,-25.4,15.3,-25.4,17.3,-25.4,19.3,-25.4,21.3,-25.4,23.2,-25.4,25.2,-25.4,27.2,-25.4,29.2,-25.4,31.2,-25.4,33.2,-25.4,45.2,-25.4,114.9,-25.4,116.9,-25.4,118.9,-25.4,120.9,-25.4,122.9,-25.4,124.9,-25.4,126.9,-25.4,128.9,-25.4,130.8,-25.4,132.8,-25.4,134.8,-25.4,136.8,-25.4,138.8,-25.4,140.8,-25.4,142.8,-25.4,144.8,-25.4,146.8,-25.4,148.8,-25.4,150.8,-25.4,152.8,-25.4,-70.0,-23.6,-68.0,-23.6,-66.1,-23.6,-64.1,-23.6,-62.1,-23.6,-60.2,-23.6,-58.2,-23.6,-56.2,-23.6,-54.3,-23.6,-52.3,-23.6,-50.4,-23.6,-48.4,-23.6,-46.4,-23.6,16.4,-23.6,18.4,-23.6,20.4,-23.6,22.3,-23.6,24.3,-23.6,26.3,-23.6,28.2,-23.6,30.2,-23.6,32.1,-23.6,34.1,-23.6,45.9,-23.6,114.6,-23.6,116.6,-23.6,118.6,-23.6,120.5,-23.6,122.5,-23.6,124.5,-23.6,126.4,-23.6,128.4,-23.6,130.4,-23.6,132.3,-23.6,134.3,-23.6,136.3,-23.6,138.2,-23.6,140.2,-23.6,142.1,-23.6,144.1,-23.6,146.1,-23.6,148.0,-23.6,150.0,-23.6,-69.5,-21.8,-67.6,-21.8,-65.6,-21.8,-63.7,-21.8,-61.7,-21.8,-59.8,-21.8,-57.9,-21.8,-55.9,-21.8,-54.0,-21.8,-52.0,-21.8,-50.1,-21.8,-48.2,-21.8,-46.2,-21.8,-44.3,-21.8,-42.4,-21.8,15.8,-21.8,17.7,-21.8,19.7,-21.8,21.6,-21.8,23.6,-21.8,25.5,-21.8,27.4,-21.8,29.4,-21.8,31.3,-21.8,33.3,-21.8,35.2,-21.8,44.9,-21.8,46.8,-21.8,114.7,-21.8,116.6,-21.8,118.6,-21.8,120.5,-21.8,122.4,-21.8,124.4,-21.8,126.3,-21.8,128.2,-21.8,130.2,-21.8,132.1,-21.8,134.1,-21.8,136.0,-21.8,137.9,-21.8,139.9,-21.8,141.8,-21.8,143.8,-21.8,145.7,-21.8,147.6,-21.8,-68.9,-20.0,-67.0,-20.0,-65.1,-20.0,-63.2,-20.0,-61.2,-20.0,-59.3,-20.0,-57.4,-20.0,-55.5,-20.0,-53.6,-20.0,-51.7,-20.0,-49.7,-20.0,-47.8,-20.0,-45.9,-20.0,-44.0,-20.0,-42.1,-20.0,-40.2,-20.0,13.5,-20.0,15.4,-20.0,17.3,-20.0,19.2,-20.0,21.1,-20.0,23.0,-20.0,25.0,-20.0,26.9,-20.0,28.8,-20.0,30.7,-20.0,32.6,-20.0,34.5,-20.0,36.5,-20.0,46.0,-20.0,47.9,-20.0,120.7,-20.0,122.7,-20.0,124.6,-20.0,126.5,-20.0,128.4,-20.0,130.3,-20.0,132.2,-20.0,134.1,-20.0,136.1,-20.0,138.0,-20.0,139.9,-20.0,141.8,-20.0,143.7,-20.0,145.6,-20.0,-70.1,-18.2,-68.2,-18.2,-66.3,-18.2,-64.4,-18.2,-62.5,-18.2,-60.6,-18.2,-58.7,-18.2,-56.8,-18.2,-54.9,-18.2,-53.0,-18.2,-51.2,-18.2,-49.3,-18.2,-47.4,-18.2,-45.5,-18.2,-43.6,-18.2,-41.7,-18.2,-39.8,-18.2,13.3,-18.2,15.2,-18.2,17.1,-18.2,19.0,-18.2,20.8,-18.2,22.7,-18.2,24.6,-18.2,26.5,-18.2,28.4,-18.2,30.3,-18.2,32.2,-18.2,34.1,-18.2,36.0,-18.2,37.9,-18.2,45.5,-18.2,47.4,-18.2,49.3,-18.2,123.2,-18.2,125.1,-18.2,127.0,-18.2,128.9,-18.2,130.7,-18.2,132.6,-18.2,134.5,-18.2,136.4,-18.2,138.3,-18.2,140.2,-18.2,142.1,-18.2,144.0,-18.2,-73.0,-16.4,-71.2,-16.4,-69.3,-16.4,-67.4,-16.4,-65.5,-16.4,-63.7,-16.4,-61.8,-16.4,-59.9,-16.4,-58.0,-16.4,-56.2,-16.4,-54.3,-16.4,-52.4,-16.4,-50.5,-16.4,-48.7,-16.4,-46.8,-16.4,-44.9,-16.4,-43.0,-16.4,-41.2,-16.4,-39.3,-16.4,13.3,-16.4,15.1,-16.4,17.0,-16.4,18.9,-16.4,20.8,-16.4,22.6,-16.4,24.5,-16.4,26.4,-16.4,28.3,-16.4,30.2,-16.4,32.0,-16.4,33.9,-16.4,35.8,-16.4,37.7,-16.4,45.2,-16.4,47.0,-16.4,48.9,-16.4,124.0,-16.4,125.8,-16.4,127.7,-16.4,129.6,-16.4,131.5,-16.4,133.3,-16.4,135.2,-16.4,137.1,-16.4,142.7,-16.4,144.6,-16.4,-74.0,-14.6,-72.1,-14.6,-70.3,-14.6,-68.4,-14.6,-66.5,-14.6,-64.7,-14.6,-62.8,-14.6,-61.0,-14.6,-59.1,-14.6,-57.2,-14.6,-55.4,-14.6,-53.5,-14.6,-51.7,-14.6,-49.8,-14.6,-47.9,-14.6,-46.1,-14.6,-44.2,-14.6,-42.4,-14.6,-40.5,-14.6,13.4,-14.6,15.3,-14.6,17.2,-14.6,19.0,-14.6,20.9,-14.6,22.7,-14.6,24.6,-14.6,26.5,-14.6,28.3,-14.6,30.2,-14.6,32.0,-14.6,33.9,-14.6,35.8,-14.6,37.6,-14.6,39.5,-14.6,48.8,-14.6,126.9,-14.6,130.6,-14.6,132.5,-14.6,134.4,-14.6,136.2,-14.6,141.8,-14.6,143.7,-14.6,-76.6,-12.8,-74.8,-12.8,-72.9,-12.8,-71.1,-12.8,-69.2,-12.8,-67.4,-12.8,-65.6,-12.8,-63.7,-12.8,-61.9,-12.8,-60.0,-12.8,-58.2,-12.8,-56.3,-12.8,-54.5,-12.8,-52.6,-12.8,-50.8,-12.8,-48.9,-12.8,-47.1,-12.8,-45.3,-12.8,-43.4,-12.8,-41.6,-12.8,-39.7,-12.8,13.8,-12.8,15.7,-12.8,17.5,-12.8,19.4,-12.8,21.2,-12.8,23.0,-12.8,24.9,-12.8,26.7,-12.8,28.6,-12.8,30.4,-12.8,32.3,-12.8,34.1,-12.8,36.0,-12.8,37.8,-12.8,39.7,-12.8,48.9,-12.8,130.1,-12.8,132.0,-12.8,133.8,-12.8,135.6,-12.8,143.0,-12.8,-77.3,-11.0,-75.5,-11.0,-73.6,-11.0,-71.8,-11.0,-70.0,-11.0,-68.1,-11.0,-66.3,-11.0,-64.5,-11.0,-62.6,-11.0,-60.8,-11.0,-59.0,-11.0,-57.1,-11.0,-55.3,-11.0,-53.5,-11.0,-51.6,-11.0,-49.8,-11.0,-48.0,-11.0,-46.1,-11.0,-44.3,-11.0,-42.5,-11.0,-40.6,-11.0,-38.8,-11.0,-37.0,-11.0,14.4,-11.0,16.2,-11.0,18.0,-11.0,19.9,-11.0,21.7,-11.0,23.5,-11.0,25.4,-11.0,27.2,-11.0,29.0,-11.0,30.9,-11.0,32.7,-11.0,34.5,-11.0,36.4,-11.0,38.2,-11.0,-77.9,-9.2,-76.1,-9.2,-74.2,-9.2,-72.4,-9.2,-70.6,-9.2,-68.8,-9.2,-66.9,-9.2,-65.1,-9.2,-63.3,-9.2,-61.5,-9.2,-59.7,-9.2,-57.8,-9.2,-56.0,-9.2,-54.2,-9.2,-52.4,-9.2,-50.5,-9.2,-48.7,-9.2,-46.9,-9.2,-45.1,-9.2,-43.2,-9.2,-41.4,-9.2,-39.6,-9.2,-37.8,-9.2,-35.9,-9.2,13.3,-9.2,15.1,-9.2,16.9,-9.2,18.8,-9.2,20.6,-9.2,22.4,-9.2,24.2,-9.2,26.1,-9.2,27.9,-9.2,29.7,-9.2,31.5,-9.2,33.3,-9.2,35.2,-9.2,37.0,-9.2,38.8,-9.2,146.4,-9.2,148.2,-9.2,-78.4,-7.4,-76.5,-7.4,-74.7,-7.4,-72.9,-7.4,-71.1,-7.4,-69.3,-7.4,-67.5,-7.4,-65.6,-7.4,-63.8,-7.4,-62.0,-7.4,-60.2,-7.4,-58.4,-7.4,-56.6,-7.4,-54.8,-7.4,-52.9,-7.4,-51.1,-7.4,-49.3,-7.4,-47.5,-7.4,-45.7,-7.4,-43.9,-7.4,-42.1,-7.4,-40.2,-7.4,-38.4,-7.4,-36.6,-7.4,14.2,-7.4,16.0,-7.4,17.8,-7.4,19.7,-7.4,21.5,-7.4,23.3,-7.4,25.1,-7.4,26.9,-7.4,28.7,-7.4,30.6,-7.4,32.4,-7.4,34.2,-7.4,36.0,-7.4,37.8,-7.4,39.6,-7.4,108.6,-7.4,110.4,-7.4,112.2,-7.4,139.5,-7.4,141.3,-7.4,143.1,-7.4,144.9,-7.4,146.7,-7.4,-80.5,-5.6,-78.7,-5.6,-76.9,-5.6,-75.1,-5.6,-73.3,-5.6,-71.5,-5.6,-69.7,-5.6,-67.9,-5.6,-66.1,-5.6,-64.2,-5.6,-62.4,-5.6,-60.6,-5.6,-58.8,-5.6,-57.0,-5.6,-55.2,-5.6,-53.4,-5.6,-51.6,-5.6,-49.8,-5.6,-48.0,-5.6,-46.2,-5.6,-44.4,-5.6,-42.5,-5.6,-40.7,-5.6,-38.9,-5.6,-37.1,-5.6,-35.3,-5.6,13.5,-5.6,15.3,-5.6,17.1,-5.6,18.9,-5.6,20.8,-5.6,22.6,-5.6,24.4,-5.6,26.2,-5.6,28.0,-5.6,29.8,-5.6,31.6,-5.6,33.4,-5.6,35.2,-5.6,37.0,-5.6,38.8,-5.6,105.8,-5.6,138.3,-5.6,140.1,-5.6,141.9,-5.6,143.7,-5.6,145.6,-5.6,-80.8,-3.8,-79.0,-3.8,-77.2,-3.8,-75.4,-3.8,-73.6,-3.8,-71.8,-3.8,-70.0,-3.8,-68.2,-3.8,-66.4,-3.8,-64.5,-3.8,-62.7,-3.8,-60.9,-3.8,-59.1,-3.8,-57.3,-3.8,-55.5,-3.8,-53.7,-3.8,-51.9,-3.8,-50.1,-3.8,-48.3,-3.8,-46.5,-3.8,-44.7,-3.8,-42.9,-3.8,-41.1,-3.8,-39.3,-3.8,11.2,-3.8,13.0,-3.8,14.8,-3.8,16.6,-3.8,18.4,-3.8,20.2,-3.8,22.0,-3.8,23.8,-3.8,25.7,-3.8,27.5,-3.8,29.3,-3.8,31.1,-3.8,32.9,-3.8,34.7,-3.8,36.5,-3.8,38.3,-3.8,40.1,-3.8,103.2,-3.8,105.0,-3.8,114.0,-3.8,135.7,-3.8,137.5,-3.8,139.3,-3.8,141.1,-3.8,142.9,-3.8,-79.1,-2.0,-77.3,-2.0,-75.5,-2.0,-73.7,-2.0,-71.9,-2.0,-70.1,-2.0,-68.3,-2.0,-66.5,-2.0,-64.7,-2.0,-62.9,-2.0,-61.1,-2.0,-59.3,-2.0,-57.5,-2.0,-55.7,-2.0,-53.9,-2.0,-52.1,-2.0,-50.3,-2.0,-48.5,-2.0,-46.7,-2.0,10.9,-2.0,12.7,-2.0,14.5,-2.0,16.3,-2.0,18.1,-2.0,19.9,-2.0,21.7,-2.0,23.5,-2.0,25.3,-2.0,27.1,-2.0,28.9,-2.0,30.7,-2.0,32.5,-2.0,34.3,-2.0,36.1,-2.0,37.9,-2.0,39.7,-2.0,101.0,-2.0,102.8,-2.0,104.6,-2.0,110.0,-2.0,111.8,-2.0,113.6,-2.0,115.4,-2.0,131.6,-2.0,138.8,-2.0,-79.2,-0.2,-77.4,-0.2,-75.6,-0.2,-73.8,-0.2,-72.0,-0.2,-70.2,-0.2,-68.4,-0.2,-66.6,-0.2,-64.8,-0.2,-63.0,-0.2,-61.2,-0.2,-59.4,-0.2,-57.6,-0.2,-55.8,-0.2,-54.0,-0.2,-52.2,-0.2,-50.4,-0.2,10.8,-0.2,12.6,-0.2,14.4,-0.2,16.2,-0.2,18.0,-0.2,19.8,-0.2,21.6,-0.2,23.4,-0.2,25.2,-0.2,27.0,-0.2,28.8,-0.2,30.6,-0.2,32.4,-0.2,34.2,-0.2,36.0,-0.2,37.8,-0.2,39.6,-0.2,41.4,-0.2,100.8,-0.2,102.6,-0.2,109.8,-0.2,111.6,-0.2,113.4,-0.2,115.2,-0.2,117.0,-0.2,-77.4,1.6,-75.6,1.6,-73.8,1.6,-72.0,1.6,-70.2,1.6,-68.4,1.6,-66.6,1.6,-64.8,1.6,-63.0,1.6,-61.2,1.6,-59.4,1.6,-57.6,1.6,-55.8,1.6,-54.0,1.6,-52.2,1.6,-50.3,1.6,10.9,1.6,12.7,1.6,14.5,1.6,16.3,1.6,18.1,1.6,19.9,1.6,21.7,1.6,23.5,1.6,25.3,1.6,27.1,1.6,28.9,1.6,30.7,1.6,32.5,1.6,34.3,1.6,36.1,1.6,37.9,1.6,39.7,1.6,41.5,1.6,43.3,1.6,45.1,1.6,99.1,1.6,100.9,1.6,109.9,1.6,111.7,1.6,113.5,1.6,115.3,1.6,117.1,1.6,-77.2,3.4,-75.4,3.4,-73.6,3.4,-71.8,3.4,-70.0,3.4,-68.2,3.4,-66.4,3.4,-64.6,3.4,-62.8,3.4,-61.0,3.4,-59.2,3.4,-57.4,3.4,-55.6,3.4,-53.8,3.4,-52.0,3.4,11.1,3.4,12.9,3.4,14.7,3.4,16.5,3.4,18.3,3.4,20.2,3.4,22.0,3.4,23.8,3.4,25.6,3.4,27.4,3.4,29.2,3.4,31.0,3.4,32.8,3.4,34.6,3.4,36.4,3.4,38.2,3.4,40.0,3.4,41.8,3.4,43.6,3.4,45.4,3.4,97.7,3.4,101.3,3.4,103.1,3.4,113.9,3.4,115.7,3.4,117.5,3.4,-77.0,5.2,-75.2,5.2,-73.4,5.2,-71.6,5.2,-69.7,5.2,-67.9,5.2,-66.1,5.2,-64.3,5.2,-62.5,5.2,-60.7,5.2,-58.9,5.2,-57.1,5.2,-55.3,5.2,-8.3,5.2,-6.5,5.2,-4.7,5.2,6.2,5.2,8.0,5.2,9.8,5.2,11.6,5.2,13.4,5.2,15.2,5.2,17.0,5.2,18.8,5.2,20.6,5.2,22.4,5.2,24.2,5.2,26.0,5.2,27.9,5.2,29.7,5.2,31.5,5.2,33.3,5.2,35.1,5.2,36.9,5.2,38.7,5.2,40.5,5.2,42.3,5.2,44.1,5.2,45.9,5.2,47.7,5.2,96.5,5.2,102.0,5.2,114.6,5.2,116.4,5.2,-76.6,7.0,-74.8,7.0,-73.0,7.0,-71.2,7.0,-69.4,7.0,-67.6,7.0,-65.7,7.0,-63.9,7.0,-62.1,7.0,-60.3,7.0,-58.5,7.0,-9.5,7.0,-7.7,7.0,-5.9,7.0,-4.1,7.0,-2.3,7.0,-0.5,7.0,1.4,7.0,3.2,7.0,5.0,7.0,6.8,7.0,8.6,7.0,10.4,7.0,12.2,7.0,14.0,7.0,15.9,7.0,17.7,7.0,19.5,7.0,21.3,7.0,23.1,7.0,24.9,7.0,26.7,7.0,28.6,7.0,30.4,7.0,32.2,7.0,34.0,7.0,35.8,7.0,37.6,7.0,39.4,7.0,41.2,7.0,43.1,7.0,44.9,7.0,46.7,7.0,48.5,7.0,81.1,7.0,122.9,7.0,124.7,7.0,126.5,7.0,-81.6,8.8,-79.8,8.8,-76.2,8.8,-74.4,8.8,-72.5,8.8,-70.7,8.8,-68.9,8.8,-67.1,8.8,-65.2,8.8,-63.4,8.8,-61.6,8.8,-12.4,8.8,-10.6,8.8,-8.8,8.8,-7.0,8.8,-5.1,8.8,-3.3,8.8,-1.5,8.8,0.3,8.8,2.1,8.8,4.0,8.8,5.8,8.8,7.6,8.8,9.4,8.8,11.3,8.8,13.1,8.8,14.9,8.8,16.7,8.8,18.5,8.8,20.4,8.8,22.2,8.8,24.0,8.8,25.8,8.8,27.6,8.8,29.5,8.8,31.3,8.8,33.1,8.8,34.9,8.8,36.8,8.8,38.6,8.8,40.4,8.8,42.2,8.8,44.0,8.8,45.9,8.8,47.7,8.8,49.5,8.8,80.5,8.8,98.7,8.8,122.4,8.8,124.2,8.8,-84.8,10.6,-75.6,10.6,-73.8,10.6,-72.0,10.6,-66.5,10.6,-64.6,10.6,-62.8,10.6,-13.4,10.6,-11.5,10.6,-9.7,10.6,-7.9,10.6,-6.0,10.6,-4.2,10.6,-2.4,10.6,-0.5,10.6,1.3,10.6,3.1,10.6,5.0,10.6,6.8,10.6,8.6,10.6,10.4,10.6,12.3,10.6,14.1,10.6,15.9,10.6,17.8,10.6,19.6,10.6,21.4,10.6,23.3,10.6,25.1,10.6,26.9,10.6,28.8,10.6,30.6,10.6,32.4,10.6,34.3,10.6,36.1,10.6,37.9,10.6,39.7,10.6,41.6,10.6,43.4,10.6,45.2,10.6,47.1,10.6,48.9,10.6,76.4,10.6,78.2,10.6,103.8,10.6,105.7,10.6,107.5,10.6,120.3,10.6,122.2,10.6,124.0,10.6,-86.0,12.4,-84.2,12.4,-14.1,12.4,-12.3,12.4,-10.4,12.4,-8.6,12.4,-6.8,12.4,-4.9,12.4,-3.1,12.4,-1.2,12.4,0.6,12.4,2.5,12.4,4.3,12.4,6.1,12.4,8.0,12.4,9.8,12.4,11.7,12.4,13.5,12.4,15.4,12.4,17.2,12.4,19.0,12.4,20.9,12.4,22.7,12.4,24.6,12.4,26.4,12.4,28.3,12.4,30.1,12.4,31.9,12.4,33.8,12.4,35.6,12.4,37.5,12.4,39.3,12.4,41.2,12.4,43.0,12.4,76.2,12.4,78.0,12.4,79.9,12.4,102.0,12.4,103.8,12.4,105.7,12.4,107.5,12.4,120.4,12.4,122.3,12.4,-90.9,14.2,-89.0,14.2,-87.2,14.2,-85.3,14.2,-16.6,14.2,-14.8,14.2,-12.9,14.2,-11.0,14.2,-9.2,14.2,-7.3,14.2,-5.5,14.2,-3.6,14.2,-1.8,14.2,0.1,14.2,2.0,14.2,3.8,14.2,5.7,14.2,7.5,14.2,9.4,14.2,11.2,14.2,13.1,14.2,15.0,14.2,16.8,14.2,18.7,14.2,20.5,14.2,22.4,14.2,24.2,14.2,26.1,14.2,28.0,14.2,29.8,14.2,31.7,14.2,33.5,14.2,35.4,14.2,37.2,14.2,39.1,14.2,44.7,14.2,46.5,14.2,48.4,14.2,74.4,14.2,76.2,14.2,78.1,14.2,79.9,14.2,98.5,14.2,100.4,14.2,102.2,14.2,104.1,14.2,105.9,14.2,107.8,14.2,120.8,14.2,-93.9,16.0,-92.0,16.0,-90.1,16.0,-15.2,16.0,-13.3,16.0,-11.5,16.0,-9.6,16.0,-7.7,16.0,-5.9,16.0,-4.0,16.0,-2.1,16.0,-0.2,16.0,1.6,16.0,3.5,16.0,5.4,16.0,7.3,16.0,9.1,16.0,11.0,16.0,12.9,16.0,14.7,16.0,16.6,16.0,18.5,16.0,20.4,16.0,22.2,16.0,24.1,16.0,26.0,16.0,27.9,16.0,29.7,16.0,31.6,16.0,33.5,16.0,35.3,16.0,37.2,16.0,42.8,16.0,44.7,16.0,46.6,16.0,48.4,16.0,50.3,16.0,52.2,16.0,74.7,16.0,76.5,16.0,78.4,16.0,80.3,16.0,99.0,16.0,100.9,16.0,102.8,16.0,104.6,16.0,106.5,16.0,121.5,16.0,-100.6,17.8,-98.7,17.8,-96.8,17.8,-94.9,17.8,-93.0,17.8,-91.1,17.8,-89.3,17.8,-15.5,17.8,-13.6,17.8,-11.7,17.8,-9.9,17.8,-8.0,17.8,-6.1,17.8,-4.2,17.8,-2.3,17.8,-0.4,17.8,1.5,17.8,3.4,17.8,5.3,17.8,7.2,17.8,9.0,17.8,10.9,17.8,12.8,17.8,14.7,17.8,16.6,17.8,18.5,17.8,20.4,17.8,22.3,17.8,24.2,17.8,26.1,17.8,28.0,17.8,29.8,17.8,31.7,17.8,33.6,17.8,35.5,17.8,37.4,17.8,43.1,17.8,45.0,17.8,46.9,17.8,48.8,17.8,50.6,17.8,52.5,17.8,54.4,17.8,73.3,17.8,75.2,17.8,77.1,17.8,79.0,17.8,80.9,17.8,82.8,17.8,96.0,17.8,97.9,17.8,99.8,17.8,101.7,17.8,103.6,17.8,105.5,17.8,120.6,17.8,-103.6,19.6,-101.7,19.6,-99.8,19.6,-97.8,19.6,-90.2,19.6,-88.3,19.6,-15.7,19.6,-13.8,19.6,-11.9,19.6,-9.9,19.6,-8.0,19.6,-6.1,19.6,-4.2,19.6,-2.3,19.6,-0.4,19.6,1.5,19.6,3.4,19.6,5.3,19.6,7.2,19.6,9.2,19.6,11.1,19.6,13.0,19.6,14.9,19.6,16.8,19.6,18.7,19.6,20.6,19.6,22.5,19.6,24.4,19.6,26.4,19.6,28.3,19.6,30.2,19.6,32.1,19.6,34.0,19.6,35.9,19.6,41.6,19.6,43.6,19.6,45.5,19.6,47.4,19.6,49.3,19.6,51.2,19.6,53.1,19.6,55.0,19.6,56.9,19.6,74.1,19.6,76.0,19.6,77.9,19.6,79.9,19.6,81.8,19.6,83.7,19.6,85.6,19.6,95.1,19.6,97.1,19.6,99.0,19.6,100.9,19.6,102.8,19.6,104.7,19.6,-104.6,21.4,-102.7,21.4,-100.7,21.4,-98.8,21.4,-87.2,21.4,-15.7,21.4,-13.7,21.4,-11.8,21.4,-9.9,21.4,-7.9,21.4,-6.0,21.4,-4.1,21.4,-2.1,21.4,-0.2,21.4,1.7,21.4,3.7,21.4,5.6,21.4,7.5,21.4,9.5,21.4,11.4,21.4,13.3,21.4,15.3,21.4,17.2,21.4,19.1,21.4,21.1,21.4,23.0,21.4,24.9,21.4,26.9,21.4,28.8,21.4,30.7,21.4,32.7,21.4,34.6,21.4,40.4,21.4,42.3,21.4,44.3,21.4,46.2,21.4,48.1,21.4,50.1,21.4,52.0,21.4,53.9,21.4,55.9,21.4,57.8,21.4,71.3,21.4,73.3,21.4,75.2,21.4,77.1,21.4,79.1,21.4,81.0,21.4,82.9,21.4,84.9,21.4,86.8,21.4,92.6,21.4,94.5,21.4,96.5,21.4,98.4,21.4,100.3,21.4,102.3,21.4,104.2,21.4,106.1,21.4,110.0,21.4,-103.6,23.2,-101.7,23.2,-99.7,23.2,-97.7,23.2,-15.5,23.2,-13.5,23.2,-11.6,23.2,-9.6,23.2,-7.7,23.2,-5.7,23.2,-3.7,23.2,-1.8,23.2,0.2,23.2,2.1,23.2,4.1,23.2,6.0,23.2,8.0,23.2,10.0,23.2,11.9,23.2,13.9,23.2,15.8,23.2,17.8,23.2,19.8,23.2,21.7,23.2,23.7,23.2,25.6,23.2,27.6,23.2,29.5,23.2,31.5,23.2,33.5,23.2,35.4,23.2,39.3,23.2,41.3,23.2,43.3,23.2,45.2,23.2,47.2,23.2,49.1,23.2,51.1,23.2,53.0,23.2,55.0,23.2,57.0,23.2,58.9,23.2,68.7,23.2,70.7,23.2,72.6,23.2,74.6,23.2,76.5,23.2,78.5,23.2,80.5,23.2,82.4,23.2,84.4,23.2,86.3,23.2,88.3,23.2,90.3,23.2,92.2,23.2,94.2,23.2,96.1,23.2,98.1,23.2,100.0,23.2,102.0,23.2,104.0,23.2,105.9,23.2,107.9,23.2,109.8,23.2,111.8,23.2,113.8,23.2,-106.5,25.0,-104.5,25.0,-102.5,25.0,-100.6,25.0,-98.6,25.0,-13.2,25.0,-11.2,25.0,-9.2,25.0,-7.2,25.0,-5.2,25.0,-3.2,25.0,-1.3,25.0,0.7,25.0,2.7,25.0,4.7,25.0,6.7,25.0,8.7,25.0,10.7,25.0,12.6,25.0,14.6,25.0,16.6,25.0,18.6,25.0,20.6,25.0,22.6,25.0,24.6,25.0,26.6,25.0,28.5,25.0,30.5,25.0,32.5,25.0,34.5,25.0,38.5,25.0,40.5,25.0,42.4,25.0,44.4,25.0,46.4,25.0,48.4,25.0,50.4,25.0,56.3,25.0,68.3,25.0,70.2,25.0,72.2,25.0,74.2,25.0,76.2,25.0,78.2,25.0,80.2,25.0,82.2,25.0,84.1,25.0,86.1,25.0,88.1,25.0,90.1,25.0,92.1,25.0,94.1,25.0,96.1,25.0,98.1,25.0,100.0,25.0,102.0,25.0,104.0,25.0,106.0,25.0,108.0,25.0,110.0,25.0,112.0,25.0,113.9,25.0,115.9,25.0,117.9,25.0,-109.4,26.8,-107.4,26.8,-105.4,26.8,-103.4,26.8,-101.4,26.8,-99.3,26.8,-81.2,26.8,-12.6,26.8,-10.6,26.8,-8.6,26.8,-6.6,26.8,-4.6,26.8,-2.5,26.8,-0.5,26.8,1.5,26.8,3.5,26.8,5.5,26.8,7.5,26.8,9.6,26.8,11.6,26.8,13.6,26.8,15.6,26.8,17.6,26.8,19.6,26.8,21.7,26.8,23.7,26.8,25.7,26.8,27.7,26.8,29.7,26.8,31.7,26.8,33.8,26.8,37.8,26.8,39.8,26.8,41.8,26.8,43.8,26.8,45.9,26.8,47.9,26.8,49.9,26.8,53.9,26.8,58.0,26.8,60.0,26.8,62.0,26.8,64.0,26.8,66.0,26.8,68.0,26.8,70.1,26.8,72.1,26.8,74.1,26.8,76.1,26.8,78.1,26.8,80.1,26.8,82.2,26.8,84.2,26.8,86.2,26.8,88.2,26.8,90.2,26.8,92.2,26.8,94.3,26.8,96.3,26.8,98.3,26.8,100.3,26.8,102.3,26.8,104.3,26.8,106.4,26.8,108.4,26.8,110.4,26.8,112.4,26.8,114.4,26.8,116.4,26.8,118.5,26.8,-110.3,28.6,-108.2,28.6,-106.2,28.6,-104.1,28.6,-102.1,28.6,-100.0,28.6,-98.0,28.6,-95.9,28.6,-81.6,28.6,-9.8,28.6,-7.8,28.6,-5.7,28.6,-3.7,28.6,-1.6,28.6,0.4,28.6,2.5,28.6,4.5,28.6,6.6,28.6,8.6,28.6,10.7,28.6,12.7,28.6,14.8,28.6,16.8,28.6,18.9,28.6,20.9,28.6,23.0,28.6,25.0,28.6,27.1,28.6,29.1,28.6,31.2,28.6,35.3,28.6,37.3,28.6,39.4,28.6,41.4,28.6,43.5,28.6,45.5,28.6,47.6,28.6,51.7,28.6,53.7,28.6,55.8,28.6,57.8,28.6,59.9,28.6,61.9,28.6,64.0,28.6,66.0,28.6,68.1,28.6,70.1,28.6,72.2,28.6,74.2,28.6,76.3,28.6,78.3,28.6,80.4,28.6,82.4,28.6,84.5,28.6,86.5,28.6,88.6,28.6,90.6,28.6,92.7,28.6,94.7,28.6,96.8,28.6,98.8,28.6,100.9,28.6,102.9,28.6,105.0,28.6,107.0,28.6,109.1,28.6,111.1,28.6,113.2,28.6,115.2,28.6,117.3,28.6,119.3,28.6,-111.1,30.4,-109.0,30.4,-107.0,30.4,-104.9,30.4,-102.8,30.4,-100.7,30.4,-98.6,30.4,-96.5,30.4,-94.4,30.4,-92.3,30.4,-90.3,30.4,-88.2,30.4,-86.1,30.4,-84.0,30.4,-81.9,30.4,-8.9,30.4,-6.8,30.4,-4.7,30.4,-2.6,30.4,-0.5,30.4,1.6,30.4,3.6,30.4,5.7,30.4,7.8,30.4,9.9,30.4,12.0,30.4,14.1,30.4,16.2,30.4,18.3,30.4,20.3,30.4,22.4,30.4,24.5,30.4,26.6,30.4,28.7,30.4,30.8,30.4,35.0,30.4,37.0,30.4,39.1,30.4,41.2,30.4,43.3,30.4,45.4,30.4,47.5,30.4,49.6,30.4,51.6,30.4,53.7,30.4,55.8,30.4,57.9,30.4,60.0,30.4,62.1,30.4,64.2,30.4,66.3,30.4,68.3,30.4,70.4,30.4,72.5,30.4,74.6,30.4,76.7,30.4,78.8,30.4,80.9,30.4,83.0,30.4,85.0,30.4,87.1,30.4,89.2,30.4,91.3,30.4,93.4,30.4,95.5,30.4,97.6,30.4,99.6,30.4,101.7,30.4,103.8,30.4,105.9,30.4,108.0,30.4,110.1,30.4,112.2,30.4,114.3,30.4,116.3,30.4,118.4,30.4,120.5,30.4,-114.1,32.2,-111.9,32.2,-109.8,32.2,-107.7,32.2,-105.5,32.2,-103.4,32.2,-101.3,32.2,-99.2,32.2,-97.0,32.2,-94.9,32.2,-92.8,32.2,-90.7,32.2,-88.5,32.2,-86.4,32.2,-84.3,32.2,-82.2,32.2,-7.7,32.2,-5.6,32.2,-3.4,32.2,-1.3,32.2,0.8,32.2,2.9,32.2,5.1,32.2,7.2,32.2,9.3,32.2,11.4,32.2,13.6,32.2,15.7,32.2,34.8,32.2,37.0,32.2,39.1,32.2,41.2,32.2,43.4,32.2,45.5,32.2,47.6,32.2,49.7,32.2,51.9,32.2,54.0,32.2,56.1,32.2,58.2,32.2,60.4,32.2,62.5,32.2,64.6,32.2,66.8,32.2,68.9,32.2,71.0,32.2,73.1,32.2,75.3,32.2,77.4,32.2,79.5,32.2,81.6,32.2,83.8,32.2,85.9,32.2,88.0,32.2,90.2,32.2,92.3,32.2,94.4,32.2,96.5,32.2,98.7,32.2,100.8,32.2,102.9,32.2,105.0,32.2,107.2,32.2,109.3,32.2,111.4,32.2,113.5,32.2,115.7,32.2,117.8,32.2,119.9,32.2,130.6,32.2,-119.2,34.0,-117.0,34.0,-114.9,34.0,-112.7,34.0,-110.5,34.0,-108.4,34.0,-106.2,34.0,-104.0,34.0,-101.8,34.0,-99.7,34.0,-97.5,34.0,-95.3,34.0,-93.2,34.0,-91.0,34.0,-88.8,34.0,-86.6,34.0,-84.5,34.0,-82.3,34.0,-80.1,34.0,-78.0,34.0,-6.3,34.0,-4.1,34.0,-2.0,34.0,0.2,34.0,2.4,34.0,4.6,34.0,6.7,34.0,8.9,34.0,37.1,34.0,39.3,34.0,41.5,34.0,43.6,34.0,45.8,34.0,48.0,34.0,50.1,34.0,52.3,34.0,54.5,34.0,56.7,34.0,58.8,34.0,61.0,34.0,63.2,34.0,65.3,34.0,67.5,34.0,69.7,34.0,71.9,34.0,74.0,34.0,76.2,34.0,78.4,34.0,80.5,34.0,82.7,34.0,84.9,34.0,87.1,34.0,89.2,34.0,91.4,34.0,93.6,34.0,95.7,34.0,97.9,34.0,100.1,34.0,102.3,34.0,104.4,34.0,106.6,34.0,108.8,34.0,110.9,34.0,113.1,34.0,115.3,34.0,117.5,34.0,119.6,34.0,132.7,34.0,134.8,34.0,-120.1,35.8,-117.9,35.8,-115.6,35.8,-113.4,35.8,-111.2,35.8,-109.0,35.8,-106.8,35.8,-104.5,35.8,-102.3,35.8,-100.1,35.8,-97.9,35.8,-95.7,35.8,-93.4,35.8,-91.2,35.8,-89.0,35.8,-86.8,35.8,-84.6,35.8,-82.4,35.8,-80.1,35.8,-77.9,35.8,2.0,35.8,4.2,35.8,6.4,35.8,8.6,35.8,37.5,35.8,39.7,35.8,41.9,35.8,44.2,35.8,46.4,35.8,48.6,35.8,50.8,35.8,53.0,35.8,55.2,35.8,57.5,35.8,59.7,35.8,61.9,35.8,64.1,35.8,66.3,35.8,68.6,35.8,70.8,35.8,73.0,35.8,75.2,35.8,77.4,35.8,79.7,35.8,81.9,35.8,84.1,35.8,86.3,35.8,88.5,35.8,90.8,35.8,93.0,35.8,95.2,35.8,97.4,35.8,99.6,35.8,101.9,35.8,104.1,35.8,106.3,35.8,108.5,35.8,110.7,35.8,112.9,35.8,115.2,35.8,117.4,35.8,119.6,35.8,128.5,35.8,137.4,35.8,139.6,35.8,-120.9,37.6,-118.7,37.6,-116.4,37.6,-114.1,37.6,-111.8,37.6,-109.6,37.6,-107.3,37.6,-105.0,37.6,-102.8,37.6,-100.5,37.6,-98.2,37.6,-95.9,37.6,-93.7,37.6,-91.4,37.6,-89.1,37.6,-86.9,37.6,-84.6,37.6,-82.3,37.6,-80.0,37.6,-77.8,37.6,-7.3,37.6,-5.1,37.6,-2.8,37.6,22.2,37.6,29.0,37.6,31.3,37.6,33.6,37.6,35.8,37.6,38.1,37.6,40.4,37.6,42.6,37.6,44.9,37.6,47.2,37.6,49.5,37.6,54.0,37.6,56.3,37.6,58.5,37.6,60.8,37.6,63.1,37.6,65.4,37.6,67.6,37.6,69.9,37.6,72.2,37.6,74.5,37.6,76.7,37.6,79.0,37.6,81.3,37.6,83.5,37.6,85.8,37.6,88.1,37.6,90.4,37.6,92.6,37.6,94.9,37.6,97.2,37.6,99.4,37.6,101.7,37.6,104.0,37.6,106.3,37.6,108.5,37.6,110.8,37.6,113.1,37.6,115.3,37.6,117.6,37.6,126.7,37.6,129.0,37.6,140.3,37.6,-121.8,39.4,-119.4,39.4,-117.1,39.4,-114.8,39.4,-112.4,39.4,-110.1,39.4,-107.8,39.4,-105.5,39.4,-103.1,39.4,-100.8,39.4,-98.5,39.4,-96.1,39.4,-93.8,39.4,-91.5,39.4,-89.2,39.4,-86.8,39.4,-84.5,39.4,-82.2,39.4,-79.8,39.4,-77.5,39.4,-75.2,39.4,-7.6,39.4,-5.3,39.4,-3.0,39.4,-0.6,39.4,15.7,39.4,20.3,39.4,22.7,39.4,27.3,39.4,29.6,39.4,32.0,39.4,34.3,39.4,36.6,39.4,39.0,39.4,41.3,39.4,43.6,39.4,46.0,39.4,48.3,39.4,55.3,39.4,57.6,39.4,59.9,39.4,62.3,39.4,64.6,39.4,66.9,39.4,69.2,39.4,71.6,39.4,73.9,39.4,76.2,39.4,78.6,39.4,80.9,39.4,83.2,39.4,85.6,39.4,87.9,39.4,90.2,39.4,92.5,39.4,94.9,39.4,97.2,39.4,99.5,39.4,101.9,39.4,104.2,39.4,106.5,39.4,108.8,39.4,111.2,39.4,113.5,39.4,115.8,39.4,118.2,39.4,120.5,39.4,122.8,39.4,125.2,39.4,127.5,39.4,141.5,39.4,-122.6,41.2,-120.2,41.2,-117.8,41.2,-115.4,41.2,-113.0,41.2,-110.6,41.2,-108.2,41.2,-105.8,41.2,-103.4,41.2,-101.1,41.2,-98.7,41.2,-96.3,41.2,-93.9,41.2,-91.5,41.2,-89.1,41.2,-86.7,41.2,-84.3,41.2,-81.9,41.2,-79.5,41.2,-77.1,41.2,-74.7,41.2,-72.3,41.2,-7.8,41.2,-5.4,41.2,-3.0,41.2,-0.6,41.2,13.8,41.2,16.2,41.2,21.0,41.2,23.3,41.2,25.7,41.2,32.9,41.2,35.3,41.2,40.1,41.2,42.5,41.2,44.9,41.2,47.3,41.2,54.4,41.2,56.8,41.2,59.2,41.2,61.6,41.2,64.0,41.2,66.4,41.2,68.8,41.2,71.2,41.2,73.6,41.2,76.0,41.2,78.4,41.2,80.8,41.2,83.2,41.2,85.5,41.2,87.9,41.2,90.3,41.2,92.7,41.2,95.1,41.2,97.5,41.2,99.9,41.2,102.3,41.2,104.7,41.2,107.1,41.2,109.5,41.2,111.9,41.2,114.3,41.2,116.6,41.2,119.0,41.2,121.4,41.2,123.8,41.2,126.2,41.2,128.6,41.2,140.6,41.2,-123.4,43.0,-120.9,43.0,-118.5,43.0,-116.0,43.0,-113.5,43.0,-111.1,43.0,-108.6,43.0,-106.2,43.0,-103.7,43.0,-101.2,43.0,-98.8,43.0,-96.3,43.0,-93.9,43.0,-91.4,43.0,-88.9,43.0,-86.5,43.0,-84.0,43.0,-81.6,43.0,-79.1,43.0,-76.6,43.0,-74.2,43.0,-71.7,43.0,-7.7,43.0,-5.3,43.0,-2.8,43.0,-0.3,43.0,2.1,43.0,12.0,43.0,19.4,43.0,21.8,43.0,24.3,43.0,26.7,43.0,41.5,43.0,44.0,43.0,46.4,43.0,53.8,43.0,56.3,43.0,58.7,43.0,61.2,43.0,63.7,43.0,66.1,43.0,68.6,43.0,71.0,43.0,73.5,43.0,76.0,43.0,78.4,43.0,80.9,43.0,83.3,43.0,85.8,43.0,88.3,43.0,90.7,43.0,93.2,43.0,95.7,43.0,98.1,43.0,100.6,43.0,103.0,43.0,105.5,43.0,108.0,43.0,110.4,43.0,112.9,43.0,115.3,43.0,117.8,43.0,120.3,43.0,122.7,43.0,125.2,43.0,127.6,43.0,130.1,43.0,142.4,43.0,144.9,43.0,-124.2,44.8,-121.7,44.8,-119.1,44.8,-116.6,44.8,-114.0,44.8,-111.5,44.8,-109.0,44.8,-106.4,44.8,-103.9,44.8,-101.4,44.8,-98.8,44.8,-96.3,44.8,-93.8,44.8,-91.2,44.8,-88.7,44.8,-86.1,44.8,-83.6,44.8,-81.1,44.8,-78.5,44.8,-76.0,44.8,-73.5,44.8,-70.9,44.8,-68.4,44.8,-65.8,44.8,0.1,44.8,2.6,44.8,5.2,44.8,7.7,44.8,10.3,44.8,15.3,44.8,17.9,44.8,20.4,44.8,22.9,44.8,25.5,44.8,28.0,44.8,38.2,44.8,40.7,44.8,43.2,44.8,45.8,44.8,53.4,44.8,55.9,44.8,58.5,44.8,61.0,44.8,63.5,44.8,66.1,44.8,68.6,44.8,71.1,44.8,73.7,44.8,76.2,44.8,78.7,44.8,81.3,44.8,83.8,44.8,86.4,44.8,88.9,44.8,91.4,44.8,94.0,44.8,96.5,44.8,99.0,44.8,101.6,44.8,104.1,44.8,106.7,44.8,109.2,44.8,111.7,44.8,114.3,44.8,116.8,44.8,119.3,44.8,121.9,44.8,124.4,44.8,126.9,44.8,129.5,44.8,132.0,44.8,134.6,44.8,142.2,44.8,-122.4,46.6,-119.7,46.6,-117.1,46.6,-114.5,46.6,-111.9,46.6,-109.3,46.6,-106.6,46.6,-104.0,46.6,-101.4,46.6,-98.8,46.6,-96.2,46.6,-93.5,46.6,-90.9,46.6,-88.3,46.6,-85.7,46.6,-83.1,46.6,-80.4,46.6,-77.8,46.6,-75.2,46.6,-72.6,46.6,-70.0,46.6,-67.4,46.6,-64.7,46.6,-62.1,46.6,-1.9,46.6,0.8,46.6,3.4,46.6,6.0,46.6,8.6,46.6,11.2,46.6,13.9,46.6,16.5,46.6,19.1,46.6,21.7,46.6,24.3,46.6,27.0,46.6,29.6,46.6,32.2,46.6,34.8,46.6,37.4,46.6,40.1,46.6,42.7,46.6,45.3,46.6,47.9,46.6,53.2,46.6,55.8,46.6,58.4,46.6,61.0,46.6,63.6,46.6,66.3,46.6,68.9,46.6,71.5,46.6,74.1,46.6,76.7,46.6,79.4,46.6,82.0,46.6,84.6,46.6,87.2,46.6,89.8,46.6,92.5,46.6,95.1,46.6,97.7,46.6,100.3,46.6,102.9,46.6,105.6,46.6,108.2,46.6,110.8,46.6,113.4,46.6,116.0,46.6,118.7,46.6,121.3,46.6,123.9,46.6,126.5,46.6,129.1,46.6,131.8,46.6,134.4,46.6,137.0,46.6,-123.1,48.4,-120.4,48.4,-117.6,48.4,-114.9,48.4,-112.2,48.4,-109.5,48.4,-106.8,48.4,-104.1,48.4,-101.4,48.4,-98.7,48.4,-96.0,48.4,-93.2,48.4,-90.5,48.4,-87.8,48.4,-85.1,48.4,-82.4,48.4,-79.7,48.4,-77.0,48.4,-74.3,48.4,-71.6,48.4,-68.8,48.4,-66.1,48.4,-63.4,48.4,-60.7,48.4,-1.1,48.4,1.6,48.4,4.4,48.4,7.1,48.4,9.8,48.4,12.5,48.4,15.2,48.4,17.9,48.4,20.6,48.4,23.3,48.4,26.0,48.4,28.8,48.4,31.5,48.4,34.2,48.4,36.9,48.4,39.6,48.4,42.3,48.4,45.0,48.4,47.7,48.4,50.4,48.4,53.2,48.4,55.9,48.4,58.6,48.4,61.3,48.4,64.0,48.4,66.7,48.4,69.4,48.4,72.1,48.4,74.8,48.4,77.6,48.4,80.3,48.4,83.0,48.4,85.7,48.4,88.4,48.4,91.1,48.4,93.8,48.4,96.5,48.4,99.2,48.4,102.0,48.4,104.7,48.4,107.4,48.4,110.1,48.4,112.8,48.4,115.5,48.4,118.2,48.4,120.9,48.4,123.6,48.4,126.4,48.4,129.1,48.4,131.8,48.4,134.5,48.4,137.2,48.4,139.9,48.4,-126.6,50.2,-123.8,50.2,-120.9,50.2,-118.1,50.2,-115.3,50.2,-112.5,50.2,-109.7,50.2,-106.9,50.2,-104.1,50.2,-101.3,50.2,-98.5,50.2,-95.6,50.2,-92.8,50.2,-90.0,50.2,-87.2,50.2,-84.4,50.2,-81.6,50.2,-78.8,50.2,-76.0,50.2,-73.1,50.2,-70.3,50.2,-67.5,50.2,-64.7,50.2,-61.9,50.2,-59.1,50.2,2.8,50.2,5.6,50.2,8.4,50.2,11.2,50.2,14.0,50.2,16.8,50.2,19.7,50.2,22.5,50.2,25.3,50.2,28.1,50.2,30.9,50.2,33.7,50.2,36.5,50.2,39.3,50.2,42.1,50.2,45.0,50.2,47.8,50.2,50.6,50.2,53.4,50.2,56.2,50.2,59.0,50.2,61.8,50.2,64.6,50.2,67.5,50.2,70.3,50.2,73.1,50.2,75.9,50.2,78.7,50.2,81.5,50.2,84.3,50.2,87.1,50.2,90.0,50.2,92.8,50.2,95.6,50.2,98.4,50.2,101.2,50.2,104.0,50.2,106.8,50.2,109.6,50.2,112.4,50.2,115.3,50.2,118.1,50.2,120.9,50.2,123.7,50.2,126.5,50.2,129.3,50.2,132.1,50.2,134.9,50.2,137.8,50.2,-127.4,52.0,-124.4,52.0,-121.5,52.0,-118.6,52.0,-115.7,52.0,-112.8,52.0,-109.8,52.0,-106.9,52.0,-104.0,52.0,-101.1,52.0,-98.1,52.0,-95.2,52.0,-92.3,52.0,-89.4,52.0,-86.4,52.0,-83.5,52.0,-80.6,52.0,-77.7,52.0,-74.7,52.0,-71.8,52.0,-68.9,52.0,-66.0,52.0,-63.1,52.0,-60.1,52.0,-57.2,52.0,-7.5,52.0,-4.6,52.0,-1.7,52.0,1.3,52.0,7.1,52.0,10.0,52.0,13.0,52.0,15.9,52.0,18.8,52.0,21.7,52.0,24.7,52.0,27.6,52.0,30.5,52.0,33.4,52.0,36.4,52.0,39.3,52.0,42.2,52.0,45.1,52.0,48.0,52.0,51.0,52.0,53.9,52.0,56.8,52.0,59.7,52.0,62.7,52.0,65.6,52.0,68.5,52.0,71.4,52.0,74.4,52.0,77.3,52.0,80.2,52.0,83.1,52.0,86.1,52.0,89.0,52.0,91.9,52.0,94.8,52.0,97.8,52.0,100.7,52.0,103.6,52.0,106.5,52.0,109.4,52.0,112.4,52.0,115.3,52.0,118.2,52.0,121.1,52.0,124.1,52.0,127.0,52.0,129.9,52.0,132.8,52.0,135.8,52.0,138.7,52.0,-128.2,53.8,-125.1,53.8,-122.1,53.8,-119.0,53.8,-116.0,53.8,-113.0,53.8,-109.9,53.8,-106.9,53.8,-103.8,53.8,-100.8,53.8,-97.7,53.8,-94.7,53.8,-91.6,53.8,-88.6,53.8,-85.5,53.8,-76.4,53.8,-73.3,53.8,-70.3,53.8,-67.2,53.8,-64.2,53.8,-61.1,53.8,-9.3,53.8,-6.3,53.8,-3.2,53.8,-0.2,53.8,9.0,53.8,12.0,53.8,15.1,53.8,18.1,53.8,21.1,53.8,24.2,53.8,27.2,53.8,30.3,53.8,33.3,53.8,36.4,53.8,39.4,53.8,42.5,53.8,45.5,53.8,48.6,53.8,51.6,53.8,54.7,53.8,57.7,53.8,60.8,53.8,63.8,53.8,66.9,53.8,69.9,53.8,73.0,53.8,76.0,53.8,79.1,53.8,82.1,53.8,85.2,53.8,88.2,53.8,91.2,53.8,94.3,53.8,97.3,53.8,100.4,53.8,103.4,53.8,106.5,53.8,109.5,53.8,112.6,53.8,115.6,53.8,118.7,53.8,121.7,53.8,124.8,53.8,127.8,53.8,130.9,53.8,133.9,53.8,137.0,53.8,158.3,53.8,-132.2,55.6,-129.0,55.6,-125.8,55.6,-122.7,55.6,-119.5,55.6,-116.3,55.6,-113.1,55.6,-109.9,55.6,-106.7,55.6,-103.5,55.6,-100.3,55.6,-97.2,55.6,-94.0,55.6,-90.8,55.6,-74.9,55.6,-71.7,55.6,-68.5,55.6,-65.3,55.6,-62.1,55.6,-4.8,55.6,11.2,55.6,23.9,55.6,27.1,55.6,30.3,55.6,33.5,55.6,36.6,55.6,39.8,55.6,43.0,55.6,46.2,55.6,49.4,55.6,52.6,55.6,55.8,55.6,59.0,55.6,62.1,55.6,65.3,55.6,68.5,55.6,71.7,55.6,74.9,55.6,78.1,55.6,81.3,55.6,84.4,55.6,87.6,55.6,90.8,55.6,94.0,55.6,97.2,55.6,100.4,55.6,103.6,55.6,106.7,55.6,109.9,55.6,113.1,55.6,116.3,55.6,119.5,55.6,122.7,55.6,125.9,55.6,129.0,55.6,132.2,55.6,135.4,55.6,157.7,55.6,160.9,55.6,-133.2,57.4,-129.9,57.4,-126.5,57.4,-123.2,57.4,-119.9,57.4,-116.5,57.4,-113.2,57.4,-109.8,57.4,-106.5,57.4,-103.2,57.4,-99.8,57.4,-96.5,57.4,-93.1,57.4,-76.4,57.4,-73.1,57.4,-69.7,57.4,-66.4,57.4,-63.1,57.4,-2.9,57.4,10.4,57.4,13.8,57.4,23.8,57.4,27.1,57.4,30.5,57.4,33.8,57.4,37.2,57.4,40.5,57.4,43.8,57.4,47.2,57.4,50.5,57.4,53.9,57.4,57.2,57.4,60.5,57.4,63.9,57.4,67.2,57.4,70.6,57.4,73.9,57.4,77.3,57.4,80.6,57.4,83.9,57.4,87.3,57.4,90.6,57.4,94.0,57.4,97.3,57.4,100.6,57.4,104.0,57.4,107.3,57.4,110.7,57.4,114.0,57.4,117.3,57.4,120.7,57.4,124.0,57.4,127.4,57.4,130.7,57.4,134.0,57.4,137.4,57.4,157.4,57.4,160.8,57.4,-158.9,59.2,-155.4,59.2,-151.9,59.2,-137.8,59.2,-134.3,59.2,-130.8,59.2,-127.3,59.2,-123.8,59.2,-120.2,59.2,-116.7,59.2,-113.2,59.2,-109.7,59.2,-106.2,59.2,-102.7,59.2,-99.1,59.2,-95.6,59.2,-74.5,59.2,-71.0,59.2,-67.5,59.2,-64.0,59.2,6.3,59.2,9.8,59.2,13.3,59.2,16.9,59.2,27.4,59.2,30.9,59.2,34.4,59.2,38.0,59.2,41.5,59.2,45.0,59.2,48.5,59.2,52.0,59.2,55.5,59.2,59.0,59.2,62.6,59.2,66.1,59.2,69.6,59.2,73.1,59.2,76.6,59.2,80.1,59.2,83.6,59.2,87.2,59.2,90.7,59.2,94.2,59.2,97.7,59.2,101.2,59.2,104.7,59.2,108.3,59.2,111.8,59.2,115.3,59.2,118.8,59.2,122.3,59.2,125.8,59.2,129.3,59.2,132.9,59.2,136.4,59.2,139.9,59.2,143.4,59.2,154.0,59.2,157.5,59.2,161.0,59.2,-161.4,61.0,-157.7,61.0,-154.0,61.0,-150.3,61.0,-146.6,61.0,-142.9,61.0,-139.2,61.0,-135.4,61.0,-131.7,61.0,-128.0,61.0,-124.3,61.0,-120.6,61.0,-116.9,61.0,-113.2,61.0,-109.5,61.0,-105.7,61.0,-102.0,61.0,-98.3,61.0,-94.6,61.0,-76.0,61.0,-72.3,61.0,-68.6,61.0,-64.9,61.0,-46.3,61.0,5.6,61.0,9.4,61.0,13.1,61.0,16.8,61.0,24.2,61.0,27.9,61.0,31.6,61.0,35.3,61.0,39.1,61.0,42.8,61.0,46.5,61.0,50.2,61.0,53.9,61.0,57.6,61.0,61.3,61.0,65.0,61.0,68.8,61.0,72.5,61.0,76.2,61.0,79.9,61.0,83.6,61.0,87.3,61.0,91.0,61.0,94.7,61.0,98.5,61.0,102.2,61.0,105.9,61.0,109.6,61.0,113.3,61.0,117.0,61.0,120.7,61.0,124.4,61.0,128.2,61.0,131.9,61.0,135.6,61.0,139.3,61.0,143.0,61.0,146.7,61.0,150.4,61.0,154.2,61.0,157.9,61.0,161.6,61.0,165.3,61.0,-164.2,62.8,-160.3,62.8,-156.4,62.8,-152.4,62.8,-148.5,62.8,-144.6,62.8,-140.6,62.8,-136.7,62.8,-132.7,62.8,-128.8,62.8,-124.9,62.8,-120.9,62.8,-117.0,62.8,-113.1,62.8,-109.1,62.8,-105.2,62.8,-101.2,62.8,-97.3,62.8,-93.4,62.8,-81.6,62.8,-77.6,62.8,-73.7,62.8,-69.7,62.8,-65.8,62.8,-46.1,62.8,-42.2,62.8,9.0,62.8,13.0,62.8,16.9,62.8,24.8,62.8,28.7,62.8,32.6,62.8,36.6,62.8,40.5,62.8,44.5,62.8,48.4,62.8,52.3,62.8,56.3,62.8,60.2,62.8,64.1,62.8,68.1,62.8,72.0,62.8,76.0,62.8,79.9,62.8,83.8,62.8,87.8,62.8,91.7,62.8,95.7,62.8,99.6,62.8,103.5,62.8,107.5,62.8,111.4,62.8,115.3,62.8,119.3,62.8,123.2,62.8,127.2,62.8,131.1,62.8,135.0,62.8,139.0,62.8,142.9,62.8,146.8,62.8,150.8,62.8,154.7,62.8,158.7,62.8,162.6,62.8,166.5,62.8,170.5,62.8,-163.2,64.6,-159.0,64.6,-154.8,64.6,-150.6,64.6,-146.4,64.6,-142.2,64.6,-138.0,64.6,-133.8,64.6,-129.6,64.6,-125.4,64.6,-121.2,64.6,-117.1,64.6,-112.9,64.6,-108.7,64.6,-104.5,64.6,-100.3,64.6,-96.1,64.6,-91.9,64.6,-87.7,64.6,-83.5,64.6,-79.3,64.6,-75.1,64.6,-70.9,64.6,-66.7,64.6,-49.9,64.6,-45.7,64.6,-41.5,64.6,-20.5,64.6,-16.3,64.6,13.0,64.6,17.2,64.6,25.6,64.6,29.8,64.6,34.0,64.6,38.2,64.6,42.4,64.6,46.6,64.6,50.8,64.6,55.0,64.6,59.2,64.6,63.4,64.6,67.6,64.6,71.8,64.6,76.0,64.6,80.2,64.6,84.4,64.6,88.6,64.6,92.8,64.6,97.0,64.6,101.2,64.6,105.4,64.6,109.6,64.6,113.8,64.6,117.9,64.6,122.1,64.6,126.3,64.6,130.5,64.6,134.7,64.6,138.9,64.6,143.1,64.6,147.3,64.6,151.5,64.6,155.7,64.6,159.9,64.6,164.1,64.6,168.3,64.6,172.5,64.6,176.7,64.6,-166.5,66.4,-162.0,66.4,-157.5,66.4,-153.0,66.4,-148.5,66.4,-144.0,66.4,-139.5,66.4,-135.0,66.4,-130.5,66.4,-126.0,66.4,-121.6,66.4,-117.1,66.4,-112.6,66.4,-108.1,66.4,-103.6,66.4,-99.1,66.4,-94.6,66.4,-90.1,66.4,-85.6,66.4,-81.1,66.4,-76.6,66.4,-72.1,66.4,-67.6,66.4,-63.1,66.4,-49.6,66.4,-45.1,66.4,-40.6,66.4,-18.1,66.4,13.3,66.4,17.8,66.4,22.3,66.4,26.8,66.4,31.3,66.4,35.8,66.4,40.3,66.4,44.8,66.4,49.3,66.4,53.8,66.4,58.3,66.4,62.8,66.4,67.3,66.4,71.8,66.4,76.3,66.4,80.8,66.4,85.3,66.4,89.8,66.4,94.3,66.4,98.8,66.4,103.3,66.4,107.7,66.4,112.2,66.4,116.7,66.4,121.2,66.4,125.7,66.4,130.2,66.4,134.7,66.4,139.2,66.4,143.7,66.4,148.2,66.4,152.7,66.4,157.2,66.4,161.7,66.4,166.2,66.4,170.7,66.4,175.2,66.4,-160.6,68.2,-155.8,68.2,-150.9,68.2,-146.1,68.2,-141.2,68.2,-136.4,68.2,-131.5,68.2,-126.7,68.2,-121.8,68.2,-117.0,68.2,-112.1,68.2,-107.3,68.2,-97.6,68.2,-92.8,68.2,-87.9,68.2,-83.1,68.2,-78.2,68.2,-73.4,68.2,-68.5,68.2,-49.1,68.2,-44.3,68.2,-39.4,68.2,-34.6,68.2,18.7,68.2,23.6,68.2,28.4,68.2,33.3,68.2,47.8,68.2,52.7,68.2,57.5,68.2,62.3,68.2,67.2,68.2,72.0,68.2,76.9,68.2,81.7,68.2,86.6,68.2,91.4,68.2,96.3,68.2,101.1,68.2,106.0,68.2,110.8,68.2,115.7,68.2,120.5,68.2,125.4,68.2,130.2,68.2,135.1,68.2,139.9,68.2,144.7,68.2,149.6,68.2,154.4,68.2,159.3,68.2,164.1,68.2,169.0,68.2,173.8,68.2,178.7,68.2,-158.9,70.0,-153.7,70.0,-148.4,70.0,-132.6,70.0,-127.4,70.0,-95.8,70.0,-85.3,70.0,-80.0,70.0,-74.7,70.0,-53.7,70.0,-48.4,70.0,-43.2,70.0,-37.9,70.0,-32.6,70.0,-27.4,70.0,20.0,70.0,25.3,70.0,30.5,70.0,72.6,70.0,77.9,70.0,83.1,70.0,88.4,70.0,93.7,70.0,98.9,70.0,104.2,70.0,109.5,70.0,114.7,70.0,120.0,70.0,125.2,70.0,130.5,70.0,135.8,70.0,141.0,70.0,146.3,70.0,151.6,70.0,156.8,70.0,-82.0,71.8,-53.2,71.8,-47.4,71.8,-41.7,71.8,-35.9,71.8,-30.2,71.8,-24.4,71.8,73.6,71.8,79.3,71.8,85.1,71.8,90.9,71.8,96.6,71.8,102.4,71.8,108.2,71.8,113.9,71.8,119.7,71.8,137.0,71.8,142.7,71.8,-52.5,73.6,-46.1,73.6,-39.7,73.6,-33.4,73.6,-27.0,73.6,-20.6,73.6,81.4,73.6,87.8,73.6,94.1,73.6,100.5,73.6,106.9,73.6,-51.5,75.4,-44.3,75.4,-37.2,75.4,-30.0,75.4,-22.9,75.4,98.5,75.4,105.6,75.4,-66.3,77.2,-58.1,77.2,-50.0,77.2,-41.9,77.2,-33.8,77.2,-25.6,77.2,104.4,77.2,-63.0,79.0,-54.0,79.0,-45.0,79.0,-36.0,79.0,-27.0,79.0,-63.0,80.8,-54.0,80.8,-45.0,80.8,-36.0,80.8,-27.0,80.8,-45.0,82.6,-36.0,82.6,-27.0,82.6];
 // ---------------------------------------------------------------
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 
-$('introStats').innerHTML = DATA.intro.map(([n, l, hi]) =>
-  `<div class="tile"><div class="num" style="font-size:24px${hi ? ';color:var(--lime)' : ''}">${esc(n)}</div><small>${esc(l)}</small></div>`).join('');
+$('introStats').innerHTML = DATA.intro.map(([n, l, hi], k) =>
+  `<div class="tile r" style="background:#1c2034"><div class="num" style="font-size:24px${hi ? ';color:var(--lime)' : ''}">${esc(n)}</div><small>${esc(l)}</small></div>`).join('');
 
-$('awards').innerHTML = DATA.awards.map(([t, who, n, k], i) =>
-  `<div class="tile r ${k}" style="--d:${i + 1}"><small>${esc(t)}</small><b>${esc(who)}</b><div class="num">${esc(n)}</div></div>`).join('');
-$('nightmare').innerHTML = `<div><small style="color:var(--dim);font-size:12.5px">${esc(DATA.nightmare[0])}</small><b style="display:block;margin-top:4px">${esc(DATA.nightmare[1])}</b></div><div class="num" style="font-size:22px;color:var(--coral)">${esc(DATA.nightmare[2])}</div>`;
-
-$('players').outerHTML = DATA.players.map(([name, tag, line, good, bad], i) => `
-<section class="slide" data-name="player-${i + 1}">
-<div class="eyebrow">Player ${i + 1} of ${DATA.players.length}</div>
-<h1 class="r" style="font-size:48px;margin-top:6px">${esc(name)}</h1>
-<span class="pill r" style="--d:1">${esc(tag)}</span>
-<p class="lede r" style="font-size:14px;--d:2">${esc(line)}</p>
-<div class="r" style="margin-top:20px;font-size:12.5px;font-weight:600;color:var(--dim);--d:3">${esc(DATA.labels.good)}</div>
-${good.map(([n, t], k) => `<div class="tile good r" style="margin-top:8px;--d:${4 + k}"><div class="num" style="font-size:26px">${esc(n)}</div><div style="font-size:14px">${esc(t)}</div></div>`).join('')}
-<div class="r" style="margin-top:18px;font-size:12.5px;font-weight:600;color:var(--coral);--d:7">${esc(DATA.labels.bad)}</div>
-<div class="tile bad r" style="margin-top:8px;--d:9"><div class="num" style="font-size:26px">${esc(bad[0])}</div><div style="font-size:14px">${esc(bad[1])}</div></div>
-<div class="foot">Tap left to go back</div>
+// Gold trophies, drawn as simple 3D forms in a 240 x 300 box: each top sits on the same stem and stone pedestal
+const G1 = '#E8B931', G2 = '#B8871B', G3 = '#FFE08A', G4 = '#8a6414', NV = '#0f1534', CO = '#FF8A6F';
+// a box seen from the front-right: front face, top face and right side
+const box = (x, y, w, h, d, front, top, side) => { const dx = d * 0.6, dy = -d * 0.4; return `<polygon points="${x},${y} ${x + w},${y} ${x + w + dx},${y + dy} ${x + dx},${y + dy}" fill="${top}"/><polygon points="${x + w},${y} ${x + w + dx},${y + dy} ${x + w + dx},${y + h + dy} ${x + w},${y + h}" fill="${side}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${front}"/>`; };
+const TOPS = {
+  target: `<ellipse cx="129" cy="104" rx="62" ry="72" fill="${G2}"/><rect x="120" y="32" width="9" height="144" fill="${G2}"/>
+<ellipse cx="120" cy="104" rx="62" ry="72" fill="${G1}"/><ellipse cx="120" cy="104" rx="46" ry="54" fill="${NV}"/><ellipse cx="120" cy="104" rx="30" ry="36" fill="${G1}"/><ellipse cx="120" cy="104" rx="13" ry="16" fill="${CO}"/>
+<path d="M70,62 A62,72 0 0 1 112,33" fill="none" stroke="${G3}" stroke-width="5" stroke-linecap="round"/>
+<line x1="121" y1="103" x2="196" y2="38" stroke="#F4F1E8" stroke-width="4" stroke-linecap="round"/><line x1="121" y1="103" x2="196" y2="38" stroke="${NV}" stroke-width="1" opacity=".25"/>
+<polygon points="190,44 198,24 204,30 198,46" fill="${CO}"/><polygon points="190,44 212,36 208,44 196,50" fill="#d96a52"/>`,
+  crown: `<polygon points="62,138 74,82 96,128" fill="${G4}"/><polygon points="144,128 166,82 178,138" fill="${G4}"/>
+<ellipse cx="120" cy="140" rx="80" ry="13" fill="${G4}"/>
+<polygon points="40,142 52,62 86,120 120,40 154,120 188,62 200,142 120,154" fill="${G1}"/><polygon points="120,40 154,120 188,62 200,142 120,154" fill="${G2}" opacity=".7"/>
+<path d="M40,142 A80,13 0 0 0 200,142 L200,172 A80,13 0 0 1 40,172 Z" fill="${G1}"/><path d="M120,155 A80,13 0 0 0 200,142 L200,172 A80,13 0 0 1 120,185 Z" fill="${G2}"/>
+<circle cx="52" cy="58" r="8" fill="${CO}"/><circle cx="120" cy="36" r="9" fill="${CO}"/><circle cx="188" cy="58" r="8" fill="${CO}"/>
+<ellipse cx="78" cy="166" rx="6" ry="7" fill="#F4F1E8"/><ellipse cx="120" cy="170" rx="7" ry="8" fill="${CO}"/><ellipse cx="162" cy="166" rx="6" ry="7" fill="#F4F1E8"/>`,
+  medal: `<polygon points="70,16 104,16 130,96 104,104" fill="${CO}"/><polygon points="170,16 136,16 110,96 136,104" fill="${G2}"/>
+<ellipse cx="128" cy="132" rx="56" ry="58" fill="${G2}"/><rect x="120" y="74" width="8" height="116" fill="${G2}"/>
+<ellipse cx="120" cy="132" rx="56" ry="58" fill="${G1}"/><ellipse cx="120" cy="132" rx="42" ry="44" fill="none" stroke="${G2}" stroke-width="4"/>
+<polygon points="120,101 129,122 152,123 134,137 141,159 120,146 99,159 106,137 88,123 111,122" fill="${G2}"/><path d="M78,112 A44,46 0 0 1 104,90" fill="none" stroke="${G3}" stroke-width="5" stroke-linecap="round"/>`,
+  calendar: `${box(40, 64, 144, 112, 36, G1, G3, G2)}<rect x="40" y="64" width="144" height="30" fill="${G2}"/>
+<rect x="74" y="36" width="9" height="24" rx="4" fill="#F4F1E8"/><rect x="146" y="36" width="9" height="24" rx="4" fill="#F4F1E8"/>
+${Array.from({ length: 15 }, (_, k) => { const x = 52 + (k % 5) * 26, y = 102 + Math.floor(k / 5) * 24; return `<rect x="${x}" y="${y}" width="19" height="18" rx="3" fill="${NV}"/><path d="M${x + 5},${y + 9} l3.5,4 l6.5,-8" fill="none" stroke="${G1}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`; }).join('')}`,
+  chart: `${box(34, 160, 156, 16, 40, G2, G1, G4)}
+${[[52, 30], [88, 52], [124, 76], [160, 104]].map(([x, h]) => box(x, 160 - h, 22, h, 18, G1, G3, G2)).join('')}
+<polyline points="48,118 86,94 120,100 170,40" fill="none" stroke="${CO}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polygon points="182,28 158,34 176,52" fill="${CO}"/>`,
+  coaster: `<g stroke="${G4}" stroke-width="4">${[[44, 124], [66, 74], [96, 66], [122, 110], [148, 146], [210, 126]].map(([x, y]) => `<line x1="${x}" y1="${y}" x2="${x}" y2="176"/>`).join('')}</g>
+${box(20, 172, 200, 8, 26, G2, G1, G4)}
+<path d="M28,170 C56,170 58,58 96,58 C128,58 118,138 146,138 C166,138 156,90 176,90 A26,26 0 1 1 176,142 C192,142 206,118 226,118" transform="translate(7,-5)" fill="none" stroke="${G2}" stroke-width="7" stroke-linecap="round"/>
+<path d="M28,170 C56,170 58,58 96,58 C128,58 118,138 146,138 C166,138 156,90 176,90 A26,26 0 1 1 176,142 C192,142 206,118 226,118" fill="none" stroke="${G1}" stroke-width="7" stroke-linecap="round"/>
+<g transform="translate(80,40)">${box(0, 0, 30, 14, 14, CO, '#ffb39f', '#d96a52')}<circle cx="8" cy="15" r="3.5" fill="#F4F1E8"/><circle cx="23" cy="15" r="3.5" fill="#F4F1E8"/></g>`
+};
+const titleCase = t => t.replace(/\b\w/g, c => c.toUpperCase());
+function trophy(shape, title) {
+  const label = titleCase(title), fs = label.length > 16 ? 13 : 15;
+  return `<svg viewBox="0 0 240 300" width="100%" role="img" aria-label="Trophy: ${esc(title)}">
+<ellipse cx="124" cy="224" rx="38" ry="8" fill="${G4}"/><rect x="112" y="170" width="10" height="54" fill="${G1}"/><rect x="122" y="170" width="8" height="54" fill="${G2}"/>
+<ellipse cx="120" cy="220" rx="38" ry="8" fill="${G1}"/>
+${TOPS[shape]}
+${box(36, 232, 168, 58, 26, '#232b55', '#2f3a72', '#1a2146')}
+<rect x="44" y="245" width="152" height="34" rx="3" fill="${G4}"/><rect x="44" y="243" width="152" height="34" rx="3" fill="${G1}"/>
+<rect x="44" y="243" width="152" height="3" rx="1.5" fill="${G3}" opacity=".8"/><rect x="47" y="246" width="146" height="28" rx="2" fill="none" stroke="${G2}" stroke-width="1"/>
+<text x="120" y="266" text-anchor="middle" fill="${G3}" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="${fs}">${esc(label)}</text>
+<text x="120" y="264.8" text-anchor="middle" fill="#6e4f0d" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="${fs}">${esc(label)}</text>
+</svg>`;
+}
+$('awardSlides').outerHTML = DATA.awards.map(([shape, title, who, stat, line], i) => `
+<section class="slide award" data-name="award-${i + 1}" style="align-items:center;justify-content:center;text-align:center;padding-bottom:70px">
+<div class="r trophy" style="width:min(74vw,290px);margin-top:4px;animation-delay:500ms">${trophy(shape, title)}</div>
+<p class="r" style="margin:6px 0 0;color:var(--dim);font-size:15px;animation-delay:2300ms">goes to…</p>
+<h1 class="r" style="font-size:46px;margin-top:6px;animation-delay:4000ms">${esc(who)}</h1>
+<div class="r num" style="font-size:30px;color:var(--lime);margin-top:6px;animation-delay:4700ms">${esc(stat)}</div>
+<p class="lede r" style="font-size:14px;max-width:280px;animation-delay:5300ms">${esc(line)}</p>
 </section>`).join('');
 
+const MONTHS = DATA.trend.map(t => t[0]);
+const dayN = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5);
+function dailyChart(scores, avg) {
+  const n = dayN(SEASON_END) - dayN(SEASON_START) + 1, bw = 292 / n, X = i => 40 + i * bw, Y = v => 100 - (v - 500) / 500 * 92;
+  let bi = 0; scores.forEach((v, i) => { if (v > scores[bi]) bi = i; });
+  const ticks = ['04', '05', '06', '07', '08', '09', '10', '11', '12'].map(m => [dayN(`2026-${m}-01`) - dayN(SEASON_START), ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].at(Number(m) - 4)]);
+  return `<svg viewBox="0 0 340 128" width="100%" role="img" aria-label="Daily final score through the season">
+${[500, 600, 700, 800, 900, 1000].map(v => `<line x1="40" x2="332" y1="${Y(v) + 0.5}" y2="${Y(v) + 0.5}" stroke="rgba(244,241,232,${v > 500 ? .1 : .3})"/><text x="32" y="${Y(v) + 3}" text-anchor="end" fill="rgba(244,241,232,.72)" font-size="8.5">${v}</text>`).join('')}
+${scores.map((v, i) => v ? `<rect x="${X(i).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${Math.max(1.3, bw * 1.4).toFixed(2)}" height="${(100 - Y(v)).toFixed(1)}" fill="#C6F432" opacity="${i === bi ? 1 : 0.55}"/>` : '').join('')}
+
+<circle cx="${X(bi) + bw / 2}" cy="${Y(scores[bi]) - 5}" r="3" fill="#F4F1E8"/>
+${ticks.map(([i, m]) => `<text x="${X(i)}" y="118" fill="rgba(244,241,232,.72)" font-size="11">${m}</text>`).join('')}
+</svg>`;
+}
+const label = (t, c, d) => `<div class="r" style="margin-top:18px;font-size:12.5px;font-weight:600;color:${c};--d:${d}">${esc(t)}</div>`;
+$('players').outerHTML = DATA.players.map(([name, tag, rank, avg, best, bestDate, hundreds, city, insights], i) => `
+<section class="slide pl" data-name="player-${i + 1}" data-city="${esc(city)}">
+<div class="eyebrow r">${esc(city)}</div>
+<h1 class="r" style="font-size:48px;margin-top:6px">${esc(name)}</h1>
+<span class="pill r" style="--d:1">${esc(tag)}</span>
+<p class="lede r" style="font-size:14px;--d:2">#${rank} on the leaderboard</p>
+<div style="margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<div class="tile r" style="background:#151b38"><small>Average</small><div class="num">${avg.toFixed(1)}</div></div>
+<div class="tile r" style="background:#151b38"><small>Best</small><div class="num">${best}</div><small style="margin-top:2px">${esc(bestDate)}</small></div>
+<div class="tile r" style="background:#151b38"><small>Perfect 100s</small><div class="num">${hundreds}</div></div>
+</div>
+${label('Every day this season', 'var(--dim)', 4)}
+<div class="tile r" style="margin-top:8px;padding:10px 8px 4px;background:#151b38;--d:4">${dailyChart(DAILY[name] || [], avg)}</div>
+${label(DATA.labels.insights, 'var(--dim)', 5)}
+${insights.map(([n, t, k], j) => `<div class="tile ins r" style="margin-top:8px;--d:${6 + j}">${k ? `<span class="pill" style="margin:0 0 8px;font-size:12px;padding:4px 10px">${esc(k)}</span>` : ''}<div class="num" style="font-size:26px">${esc(n)}</div><div style="font-size:14px">${esc(t)}</div></div>`).join('')}
+<div class="foot" style="padding-bottom:8px">Swipe up for the next one</div>
+</section>`).join('');
+
+{ // final standings, team play often: players under OFTEN_MIN games at the bottom
+  const order = DATA.board.filter(p => p[2] >= OFTEN_MIN).concat(DATA.board.filter(p => p[2] < OFTEN_MIN));
+  $('miniBoard').innerHTML = `<small style="display:block;margin-bottom:6px">Final standings · under ${OFTEN_MIN} games at the bottom</small>` +
+    order.map(([n, avg, g], i) => { const low = g < OFTEN_MIN, top = i === 0;
+      return `<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid rgba(244,241,232,.08);font-size:14px${low ? ';color:var(--coral)' : ''}">
+<span style="width:16px;font-family:'Space Grotesk',sans-serif;font-weight:700;${top ? 'color:var(--lime)' : ''}">${i + 1}</span>
+<span style="flex:1;font-weight:${top ? 700 : 500}">${esc(n)}</span>
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;${top ? 'color:var(--lime)' : ''}">${avg.toFixed(1)}</span>
+<span style="width:72px;white-space:nowrap;text-align:right;font-size:12px;color:${low ? 'var(--coral)' : 'var(--dim)'}">${g} games</span></div>`; }).join('');
+}
 $('outroStats').innerHTML = DATA.outro.map(([n, l], i) =>
   `<div class="tile r" style="--d:${i + 2}"><div class="num">${esc(n)}</div><small>${esc(l)}</small></div>`).join('');
 
-// ---- Leaderboard ----
-const lb = { revealed: 0, mode: null };
-const N = DATA.board.length;
-$('lb').innerHTML = DATA.board.map(([name, avg, games]) =>
-  `<div class="row hide"><span class="rk">?</span><span class="nm">· · ·<span class="gm">${games} games${games < OFTEN_MIN ? ' · under ' + OFTEN_MIN : ''}</span></span><span class="av"></span></div>`).join('');
-function drawBoard() {
-  const order = lb.mode === 'often'
-    ? DATA.board.filter(p => p[2] >= OFTEN_MIN).concat(DATA.board.filter(p => p[2] < OFTEN_MIN))
-    : DATA.board;
-  const pitch = Math.max(36, Math.min(52, ($('lb').clientHeight || 410) / N));
-  $('lb').style.setProperty('--rh', (pitch - 6) + 'px');
-  [...$('lb').children].forEach((el, base) => {
-    const p = DATA.board[base], pos = order.indexOf(p), shown = base >= N - lb.revealed;
-    el.style.top = pos * pitch + 'px';
-    el.classList.toggle('hide', !shown);
-    el.classList.toggle('top', shown && pos === 0);
-    el.classList.toggle('low', lb.mode === 'often' && p[2] < OFTEN_MIN);
-    el.querySelector('.rk').textContent = shown ? pos + 1 : '?';
-    el.querySelector('.nm').firstChild.textContent = shown ? p[0] : '· · ·';
-    el.querySelector('.av').textContent = shown ? p[1].toFixed(1) : '';
-  });
-  $('lb').classList.toggle('counts', lb.mode !== null);
-  $('lbSub').textContent = lb.mode === null ? 'Average final score, 30+ games to qualify'
-    : lb.mode === 'often' ? `Team play often: under ${OFTEN_MIN} games drop to the bottom` : 'Team play it right: pure average, 30+ games';
-  if (lb.revealed < N) {
-    const label = lb.revealed === 0 ? 'Reveal 8th place' : lb.revealed === N - 1 ? 'Reveal the champion' : 'Reveal next';
-    $('lbCtl').innerHTML = `<button class="btn" data-act="reveal">${label}</button>`;
-  } else {
-    $('lbCtl').innerHTML = `<p style="margin:0 0 12px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;line-height:1.25">Do you value playing and posting more often? Or are you team play it once, play it right?</p>
-<div class="grid2"><button class="btn ghost${lb.mode === 'often' ? ' sel' : ''}" data-act="often">Play often</button><button class="btn ghost${lb.mode === 'right' ? ' sel' : ''}" data-act="right">Play it right</button></div>`;
+{ // trend chart
+  const T = DATA.trend, lo = Math.min(...T.map(t => t[1])) - 8, hi = Math.max(...T.map(t => t[1])) + 8;
+  const X = i => 22 + i * (296 / (T.length - 1)), Y = v => 128 - (v - lo) / (hi - lo) * 104;
+  const pts = T.map((t, i) => `${X(i)},${Y(t[1])}`).join(' ');
+  $('trend').innerHTML = `<polyline points="${pts}" fill="none" stroke="#C6F432" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
+    T.map((t, i) => { const end = i === 0 || i === T.length - 1;
+      return `<circle cx="${X(i)}" cy="${Y(t[1])}" r="${end ? 5 : 3}" fill="${end ? '#C6F432' : '#F4F1E8'}"/>` +
+        (end ? `<text x="${X(i)}" y="${Y(t[1]) - 12}" text-anchor="middle" fill="#F4F1E8" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="16">${Math.round(t[1])}</text>` : '') +
+        `<text x="${X(i)}" y="158" text-anchor="middle" fill="rgba(244,241,232,.72)" font-size="12">${esc(t[0])}</text>`; }).join('');
+}
+$('groupStats').innerHTML = DATA.group.map(([n, l], i) =>
+  `<div class="tile r" style="--d:${i + 2}"><div class="num">${esc(n)}</div><small>${esc(l)}</small></div>`).join('');
+
+// ---- Leaderboard: the climb ----
+const N = DATA.board.length, NS = 'http://www.w3.org/2000/svg';
+const CLIMB = DATA.board.slice().reverse(); // 8th place first
+const V = [[70,604],[236,552],[92,506],[214,462],[120,410],[246,362],[152,318],[226,268],[200,152]]; // turns in the trail; camp k sits at V[k]
+const BEND = [14,-18,10,-12,16,-9,13,-20];
+const MOUNT = [[-60,700],[10,600],[28,560],[40,520],[52,500],[70,470],[85,452],[98,430],[104,405],[118,385],[122,350],[138,330],[150,305],[158,280],[166,250],[172,222],[180,200],[190,180],[200,152],[208,170],[216,182],[224,206],[232,226],[244,240],[255,258],[262,290],[272,318],[285,350],[292,380],[305,400],[318,430],[330,470],[352,540],[400,700]];
+const mt = $('mt'), done = $('done'), campsG = $('camps'), clb = $('climber'), fig = $('cfig'), leg1 = $('leg1'), leg2 = $('leg2');
+const segs = V.slice(1).map((b, i) => { const a = V[i], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy), k = BEND[i];
+  const p = document.createElementNS(NS, 'path'); p.setAttribute('d', `M${a[0]},${a[1]} Q${(mx - dy / n * k).toFixed(1)},${(my + dx / n * k).toFixed(1)} ${b[0]},${b[1]}`); mt.appendChild(p); p.style.display = 'none'; p.len = p.getTotalLength(); return p; });
+const fullPath = document.createElementNS(NS, 'path');
+fullPath.setAttribute('d', segs.map((p, i) => i ? p.getAttribute('d').replace(/^M[^Q]+/, '') : p.getAttribute('d')).join(' ')); fullPath.style.display = 'none'; mt.appendChild(fullPath);
+const cum = [0]; segs.forEach(p => cum.push(cum[cum.length - 1] + p.len));
+{ // trees below halfway (thinning as they climb) and snow flecks that thicken above it
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const inside = (x, y) => { let c = false; for (let i = 0, j = MOUNT.length - 1; i < MOUNT.length; j = i++) { const [xi, yi] = MOUNT[i], [xj, yj] = MOUNT[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const trail = []; for (let l = 0; l <= fullPath.getTotalLength(); l += 4) { const q = fullPath.getPointAtLength(l); trail.push([q.x, q.y]); }
+  const nearTrail = (x, y, d) => trail.some(([a, b]) => (a - x) ** 2 + (b - y) ** 2 < d * d);
+  const nearCamp = (x, y) => V.slice(1).some(([a, b]) => Math.abs(a - x) < 34 && y < b + 4 && y > b - 30);
+  let t = '', w = '';
+  for (let k = 0; k < 900; k++) {
+    const x = -40 + rnd() * 420, y = 380 + rnd() * 260;
+    const dens = Math.min(1, Math.max(0, (y - 386) / 190)) ** 1.3;
+    if (rnd() > dens || !inside(x, y) || nearTrail(x, y, 7) || nearCamp(x, y)) continue;
+    const h = 7 + rnd() * 5 + (y - 386) / 60, c = rnd() > .5 ? '#1f4a3c' : '#245746';
+    t += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="-0.6" y="-1.5" width="1.2" height="2" fill="#3b2f2a"/><polygon points="0,${-h} ${h * .32},${-h * .45} ${-h * .32},${-h * .45}" fill="${c}"/><polygon points="0,${-h * .7} ${h * .42},-1 ${-h * .42},-1" fill="${c}"/></g>`;
+  }
+  for (let k = 0; k < 500; k++) {
+    const x = 60 + rnd() * 260, y = 170 + rnd() * 230;
+    const dens = Math.min(1, Math.max(0, (390 - y) / 200)) ** 0.8;
+    if (rnd() > dens * .8 || !inside(x, y) || nearTrail(x, y, 4)) continue;
+    const r = 0.8 + rnd() * 2.2 * (dens + .3);
+    w += rnd() > .5 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" opacity="${(.35 + dens * .5).toFixed(2)}"/>`
+      : `<polygon points="${(x - r * 1.8).toFixed(1)},${(y + r * .6).toFixed(1)} ${x.toFixed(1)},${(y - r).toFixed(1)} ${(x + r * 2).toFixed(1)},${(y + r * .7).toFixed(1)}" opacity="${(.35 + dens * .5).toFixed(2)}"/>`;
+  }
+  $('trees').innerHTML = t; $('snow').insertAdjacentHTML('beforeend', w);
+}
+const lb = { mode: null, busy: false, timers: [], started: false, flags: [], cam: [0, 0], raf: 0, trailD: '' };
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+function view(x, y, w, h) { mt.setAttribute('viewBox', `${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`); }
+function screen() { return [mt.clientWidth || 390, mt.clientHeight || 780]; }
+function zoomBox() { const [W, H] = screen(), s = 1.9 * W / 340; return [W / s, H / s]; }
+function fullBox() { // whole mountain between the title and the question
+  const [W, H] = screen(), top = 140, bottom = 175, s = Math.min((H - top - bottom) / 482, W / 340);
+  return [170 - W / s / 2, 86 - top / s, W / s, H / s];
+}
+function follow(q, snap) {
+  const [w, h] = zoomBox(), tx = clampN(q.x - w / 2, -30, 370 - w), ty = q.y - h * 0.58;
+  lb.cam = snap ? [tx, ty] : [lb.cam[0] + (tx - lb.cam[0]) * 0.1, lb.cam[1] + (ty - lb.cam[1]) * 0.1];
+  view(lb.cam[0], lb.cam[1], w, h);
+}
+function partial(seg, len) { let d = ''; const st = Math.max(1.5, seg.len / 60); for (let l = st; l < len; l += st) { const q = seg.getPointAtLength(l); d += 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1); } const q = seg.getPointAtLength(len); return d + 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1); }
+function pose(x, y, dir, t) {
+  clb.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${dir * 1.05},1.05)`);
+  const sw = Math.sin(t / 120) * 2.2; leg1.setAttribute('x2', (-sw).toFixed(2)); leg2.setAttribute('x2', sw.toFixed(2));
+  fig.setAttribute('transform', `translate(0,${(-Math.abs(Math.sin(t / 120)) * 0.8).toFixed(2)})`);
+}
+const mctx = document.createElement('canvas').getContext('2d');
+function textW(t, font) { mctx.font = font; return mctx.measureText(t).width; }
+function flagSvg(f, vi) {
+  const top = vi === N, [x] = V[vi], right = !top && V[vi + 1] && V[vi + 1][0] < x, h = top ? 26 : 16, low = lb.mode === 'often' && f.p[2] < OFTEN_MIN;
+  const name = f.p[0], sub = f.p[1].toFixed(1) + (lb.mode ? ` · ${f.p[2]} games` : ''), fs1 = 11, fs2 = 9;
+  const bw = Math.max(textW(name, `600 ${fs1}px Inter, sans-serif`), textW(sub, `${fs2}px Inter, sans-serif`)) + 12, bh = fs1 + fs2 + 9;
+  const bx = top ? -bw / 2 : right ? 6 : -6 - bw, by = top ? -h - bh - 6 : -h - 4, cx = bx + bw / 2;
+  return `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="4" fill="${low ? '#FF8A6F' : '#C6F432'}"/><line x1="0" y1="0" x2="0" y2="${-h}" stroke="#F4F1E8" stroke-width="1.2"/><polygon points="0,${-h} ${top ? 14 : 10},${-h + 4} 0,${-h + 8}" fill="${top ? '#C6F432' : low ? '#FF6B4A' : '#FF8A6F'}"/>
+<text x="${cx.toFixed(1)}" y="${(by + fs1 + 2).toFixed(1)}" text-anchor="middle" fill="#0B1026" font-family="Inter, sans-serif" font-size="${fs1}" font-weight="600">${esc(name)}</text>
+<text x="${cx.toFixed(1)}" y="${(by + fs1 + fs2 + 4).toFixed(1)}" text-anchor="middle" fill="#0B1026" fill-opacity=".8" font-family="Inter, sans-serif" font-size="${fs2}">${sub}</text>`;
+}
+function packFlags(left) { ['pf1', 'pf2', 'pf3'].forEach((id, k) => { $(id).style.display = left > k ? '' : 'none'; }); }
+function plant(i) {
+  packFlags(N - i - 1);
+  const g = document.createElementNS(NS, 'g'), f = { p: CLIMB[i], g, vi: i + 1 };
+  g.setAttribute('transform', `translate(${V[i + 1][0]},${V[i + 1][1]})`); g.innerHTML = flagSvg(f, i + 1);
+  g.style.opacity = 0; g.style.transition = 'opacity .4s'; campsG.appendChild(g); requestAnimationFrame(() => g.style.opacity = 1); lb.flags.push(f);
+}
+function ask() {
+  $('lbCtl').innerHTML = `<p style="margin:0 0 12px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;line-height:1.25">Do you value playing and posting more often? Or are you team play it once, play it right?</p>
+<div class="grid2"><button class="btn ghost" data-act="often">Play often</button><button class="btn ghost" data-act="right">Play it right</button></div>`;
+  $('lbCtl').classList.remove('wait');
+}
+function zoomOut() {
+  const s = [...lb.cam, ...zoomBox()], F = fullBox(), t0 = performance.now();
+  const step = now => { const t = Math.min(1, (now - t0) / 1600), e = 1 - (1 - t) ** 3; view(...s.map((v, k) => v + (F[k] - v) * e)); if (t < 1) lb.raf = requestAnimationFrame(step); else { lb.zoomed = true; later(400, ask); } };
+  lb.raf = requestAnimationFrame(step);
+}
+const later = (ms, f) => lb.timers.push(setTimeout(f, ms));
+function startReveal() {
+  if (lb.started) return; lb.started = true;
+  let i = 0;
+  const leg = () => {
+    const seg = segs[i], dir = V[i + 1][0] >= V[i][0] ? 1 : -1, dur = Math.max(1400, seg.len * 11.5) + (i === segs.length - 1 ? 700 : 0), t0 = performance.now();
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, len = seg.len * e, q = seg.getPointAtLength(len);
+      pose(q.x, q.y, dir, now); done.setAttribute('d', lb.trailD + partial(seg, len)); follow(q);
+      if (t < 1) { lb.raf = requestAnimationFrame(step); return; }
+      pose(q.x, q.y, dir, 0); lb.trailD += partial(seg, seg.len); plant(i); i++;
+      if (i < segs.length) { const h0 = performance.now(); const hold = () => { follow(q); if (performance.now() - h0 < 700) lb.raf = requestAnimationFrame(hold); else leg(); }; lb.raf = requestAnimationFrame(hold); }
+      else later(350, () => { // step back down the trail a little so the summit flag stays visible
+        const last = segs[N - 1], fx = V[N][0], t1 = performance.now();
+        const back = now => { const u = Math.min(1, (now - t1) / 650), q2 = last.getPointAtLength(last.len - 16 * (1 - (1 - u) ** 2));
+          pose(q2.x, q2.y, q2.x > fx ? -1 : 1, u < 1 ? now : 0); follow(q2); if (u < 1) lb.raf = requestAnimationFrame(back); else later(450, zoomOut); };
+        lb.raf = requestAnimationFrame(back);
+      });
+    };
+    lb.raf = requestAnimationFrame(step);
+  };
+  later(4600, leg);
+}
+function choose(m) {
+  if (lb.busy || m === lb.mode) return; lb.busy = true; lb.mode = m;
+  $('lbCtl').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.act === m));
+  $('lbSub').textContent = m === 'often' ? `Team play often: under ${OFTEN_MIN} games slide to the bottom` : 'Team play it right: pure average';
+  const order = m === 'often' ? DATA.board.filter(p => p[2] >= OFTEN_MIN).concat(DATA.board.filter(p => p[2] < OFTEN_MIN)) : DATA.board;
+  lb.flags.forEach(f => { f.from = f.vi; f.to = N - order.indexOf(f.p); f.g.innerHTML = flagSvg(f, f.from); });
+  const t0 = performance.now() + 900;
+  const step = now => {
+    const t = clampN((now - t0) / 2600, 0, 1), e = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+    lb.flags.forEach(f => { const q = fullPath.getPointAtLength(cum[f.from] + (cum[f.to] - cum[f.from]) * e); f.g.setAttribute('transform', `translate(${q.x.toFixed(2)},${q.y.toFixed(2)})`); });
+    if (t < 1) { lb.raf = requestAnimationFrame(step); return; }
+    lb.flags.forEach(f => { f.vi = f.to; f.g.innerHTML = flagSvg(f, f.vi); }); lb.busy = false;
+  };
+  lb.raf = requestAnimationFrame(step);
+}
+function resetBoard() {
+  cancelAnimationFrame(lb.raf); lb.timers.forEach(clearTimeout);
+  Object.assign(lb, { mode: null, busy: false, timers: [], started: false, flags: [], trailD: `M${V[0][0]},${V[0][1]}`, zoomed: false });
+  campsG.innerHTML = ''; packFlags(N); done.setAttribute('d', lb.trailD); pose(V[0][0], V[0][1], 1, 0); follow({ x: V[0][0], y: V[0][1] }, true);
+  $('lbSub').textContent = 'Average final score';
+  $('lbCtl').innerHTML = ''; $('lbCtl').classList.add('wait');
+}
+resetBoard();
+function place() { if (lb.zoomed) view(...fullBox()); else if (!lb.started) follow({ x: V[0][0], y: V[0][1] }, true); }
+
+// ---- Globe ----
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv = $('globe'), cx2 = cv.getContext('2d');
+const rad = Math.PI / 180;
+const vec = ([lo, la]) => [Math.cos(la * rad) * Math.cos(lo * rad), Math.cos(la * rad) * Math.sin(lo * rad), Math.sin(la * rad)];
+const ll = v => [Math.atan2(v[1], v[0]) / rad, Math.asin(Math.max(-1, Math.min(1, v[2]))) / rad];
+const LV = []; for (let i = 0; i < LAND.length; i += 2) LV.push(vec([LAND[i], LAND[i + 1]]));
+function slerp(a, b, t) {
+  const d = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), w = Math.acos(d);
+  if (w < 1e-4) return a;
+  const s1 = Math.sin((1 - t) * w) / Math.sin(w), s2 = Math.sin(t * w) / Math.sin(w);
+  return [a[0] * s1 + b[0] * s2, a[1] * s1 + b[1] * s2, a[2] * s1 + b[2] * s2];
+}
+const G = { center: vec(CITIES.Bengaluru), layout: 1, boost: 0, from: null, to: null, prog: 1, label: '', anim: 0 };
+function layoutAt(m) { // m: 0 = travel (centre stage), 1 = rest (top right, dim)
+  const W = cv.clientWidth, H = cv.clientHeight;
+  const R0 = Math.min(W * 0.95, H * 0.62);
+  const A = { x: W * 0.62, y: H * 0.46, r: R0 * 0.92, a: 1 }, B = { x: W * 0.8, y: H * 0.42, r: R0, a: 0.32 };
+  return { x: A.x + (B.x - A.x) * m, y: A.y + (B.y - A.y) * m, r: A.r + (B.r - A.r) * m, a: A.a + (B.a - A.a) * m };
+}
+function drawGlobe(zoom = 1) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const c = cx2; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const L = layoutAt(G.layout), R = L.r * zoom, [lo, la] = ll(G.center);
+  L.a = Math.min(1, L.a + 0.55 * (G.boost || 0));
+  const sl = Math.sin(lo * rad), cl = Math.cos(lo * rad), sp = Math.sin(la * rad), cp = Math.cos(la * rad);
+  const E = [-sl, cl, 0], Nn = [-sp * cl, -sp * sl, cp], C = [cp * cl, cp * sl, sp];
+  const proj = v => [L.x + R * (v[0] * E[0] + v[1] * E[1]), L.y - R * (v[0] * Nn[0] + v[1] * Nn[1] + v[2] * Nn[2]), v[0] * C[0] + v[1] * C[1] + v[2] * C[2]];
+  c.globalAlpha = L.a;
+  c.fillStyle = '#101836'; c.beginPath(); c.arc(L.x, L.y, R, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(198,244,50,.35)'; c.lineWidth = 1.2; c.stroke();
+  c.fillStyle = '#C6F432';
+  const sz = Math.max(1.4, R / 110);
+  for (const v of LV) { const [x, y, z] = proj(v); if (z > 0) { c.globalAlpha = L.a * (0.18 + 0.6 * z); c.fillRect(x - sz / 2, y - sz / 2, sz, sz); } }
+  c.globalAlpha = L.a;
+  for (const k in CITIES) { const [x, y, z] = proj(vec(CITIES[k])); if (z > 0) { c.fillStyle = '#FF6B4A'; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); } }
+  if (G.from && G.prog > 0) { // flight path
+    c.strokeStyle = '#F4F1E8'; c.lineWidth = 2.5; c.setLineDash([6, 6]); c.beginPath();
+    let pen = false;
+    for (let i = 0; i <= 48; i++) { const [x, y, z] = proj(slerp(G.from, G.to, G.prog * i / 48)); if (z > 0) { pen ? c.lineTo(x, y) : c.moveTo(x, y); pen = true; } else pen = false; }
+    c.stroke(); c.setLineDash([]);
+  }
+  const [px, py] = proj(G.center);
+  const ring = 10 + 6 * Math.sin(performance.now() / 180);
+  c.strokeStyle = '#C6F432'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, ring, 0, 7); c.stroke();
+  c.fillStyle = '#F4F1E8'; c.beginPath(); c.arc(px, py, 5, 0, 7); c.fill();
+  if (G.label && G.layout < 0.5) {
+    c.globalAlpha = 1 - G.layout * 2; c.fillStyle = '#F4F1E8';
+    c.font = "700 24px 'Space Grotesk', sans-serif"; c.textAlign = 'center';
+    c.textAlign = 'left'; c.fillText(G.label, Math.min(px + 22, cv.clientWidth - 150), py - 22);
+  }
+  c.globalAlpha = 1;
+}
+const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+function tween(ms, f) { return new Promise(res => { if (reduce) { f(1); return res(); } const t0 = performance.now(), id = G.anim; const k = now => { if (id !== G.anim) return res(); const t = Math.min(1, (now - t0) / ms); f(ease(t)); t < 1 ? requestAnimationFrame(k) : res(); }; requestAnimationFrame(k); }); }
+async function flyTo(slide, fromCity) {
+  const id = ++G.anim, toCity = slide.dataset.city, to = vec(CITIES[toCity]);
+  slide.classList.remove('arrived');
+  const start = fromCity ? vec(CITIES[fromCity]) : vec([CITIES[toCity][0] - 100, 30]);
+  G.layout = 1; G.from = fromCity && fromCity !== toCity ? start : null; G.to = to; G.prog = 0; G.label = '';
+  const idle = () => { if (id === G.anim) { drawGlobe(); requestAnimationFrame(idle); } };
+  if (fromCity === toCity) { G.center = to; G.boost = 0; slide.classList.add('arrived'); idle(); return; }
+  await tween(fromCity ? 2000 : 1400, t => { G.prog = t; G.center = slerp(start, to, t); G.boost = Math.sin(Math.PI * t); drawGlobe(1 - 0.12 * Math.sin(Math.PI * t)); });
+  if (id !== G.anim) return;
+  G.center = to; G.boost = 0; G.from = null; slide.classList.add('arrived');
+  idle();
+}
+new ResizeObserver(() => drawGlobe()).observe(cv);
+
+// ---- Intro: a slowly turning globe with a dot touring the four cities ----
+const ig = $('introGlobe'), ictx = ig.getContext('2d');
+// The globe turns once every 25 s. The dot hops Kochi > Bengaluru > Dubai > London while they face us on the right,
+// then flies the long way home: west from London over the Atlantic, the Americas and the Pacific, back to Kochi
+// just as the turn completes, at close to the globe's own speed so it stays on the right of the screen.
+const SPIN = 360 / 25000, TURN = 25000;
+const STOPS = [['Kochi', 0], ['Bengaluru', 1000], ['Dubai', 2900], ['London', 6700]].map(([c, t]) => [vec(CITIES[c]), t]);
+const FLY = [600, 1600, 3400], HOME_DEPART = 7000;
+const ROUTE = [[76.27, 9.93], [55.27, 25.2], [-0.13, 51.51], [-40, 47], [-80, 40], [-120, 34], [-170, 24], [150, 17], [110, 12], [76.27, 9.93]]
+  .map(([lo, la]) => ({ lo, la, d: ((76.27 - lo) % 360 + 360) % 360 }));
+ROUTE[ROUTE.length - 1].d = 360;
+function routeAt(d) { // the point on the way home, d degrees west of Kochi
+  for (let k = 0; k < ROUTE.length - 1; k++) {
+    const A = ROUTE[k], B = ROUTE[k + 1];
+    if (d <= B.d) { const u = Math.max(0, (d - A.d) / (B.d - A.d)), sm = u * u * (3 - 2 * u); return vec([76.27 - d, A.la + (B.la - A.la) * sm]); }
+  }
+  return vec([ROUTE[0].lo, ROUTE[0].la]);
+}
+const D_LONDON = ROUTE[2].d;
+function tourAt(ph) {
+  if (ph >= HOME_DEPART) { const u = (ph - HOME_DEPART) / (TURN - HOME_DEPART); return { home: true, d: D_LONDON + u * (360 - D_LONDON) }; }
+  for (let k = STOPS.length - 1; k >= 0; k--) {
+    const [v, t] = STOPS[k];
+    if (ph >= t) {
+      const next = STOPS[k + 1]; if (!next) return { p: v, a: v, b: v, u: 1 };
+      const dur = FLY[k], u = Math.min(1, Math.max(0, (ph - (next[1] - dur)) / dur));
+      return { p: u > 0 ? slerp(v, next[0], ease(u)) : v, a: v, b: next[0], u: ease(u) };
+    }
   }
 }
-drawBoard();
+function drawIntro(now) {
+  const dpr = devicePixelRatio || 1, W = ig.clientWidth, H = ig.clientHeight;
+  if (!W) return;
+  if (ig.width !== Math.round(W * dpr)) { ig.width = W * dpr; ig.height = H * dpr; }
+  const c = ictx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const R = Math.min(W * 0.55, H * 0.32), X0 = W * 0.6, Y0 = H * 0.47, A = 0.62;
+  const ph = now % TURN, lo = 88 - ph * SPIN, la = 22;
+  const sl = Math.sin(lo * rad), cl = Math.cos(lo * rad), sp = Math.sin(la * rad), cp = Math.cos(la * rad);
+  const E = [-sl, cl, 0], Nn = [-sp * cl, -sp * sl, cp], C = [cp * cl, cp * sl, sp];
+  const proj = v => [X0 + R * (v[0] * E[0] + v[1] * E[1]), Y0 - R * (v[0] * Nn[0] + v[1] * Nn[1] + v[2] * Nn[2]), v[0] * C[0] + v[1] * C[1] + v[2] * C[2]];
+  c.globalAlpha = A; c.fillStyle = '#101836'; c.beginPath(); c.arc(X0, Y0, R, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(198,244,50,.35)'; c.lineWidth = 1.2; c.stroke();
+  c.fillStyle = '#C6F432'; const sz = Math.max(1.4, R / 110);
+  for (const v of LV) { const [x, y, z] = proj(v); if (z > 0) { c.globalAlpha = A * (0.18 + 0.6 * z); c.fillRect(x - sz / 2, y - sz / 2, sz, sz); } }
+  c.globalAlpha = 1;
+  for (const [v] of STOPS) { const [x, y, z] = proj(v); if (z > 0) { c.fillStyle = '#FF6B4A'; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill(); } }
+  const T = tourAt(ph);
+  c.lineWidth = 2; c.setLineDash([5, 5]);
+  let dot;
+  if (T.home) { // dashed trail of the last 120 degrees, fading behind the dot
+    let prev = null;
+    for (let k = 0; k <= 40; k++) {
+      const d = Math.max(D_LONDON, T.d - 120 * (1 - k / 40)), [x, y, z] = proj(routeAt(d));
+      if (prev && z > 0 && prev[2] > 0) { c.strokeStyle = `rgba(244,241,232,${(0.1 + 0.8 * k / 40).toFixed(3)})`; c.beginPath(); c.moveTo(prev[0], prev[1]); c.lineTo(x, y); c.stroke(); }
+      prev = [x, y, z];
+    }
+    dot = routeAt(T.d);
+  } else {
+    if (T.u > 0 && T.u < 1) {
+      c.strokeStyle = '#F4F1E8'; c.beginPath(); let pen = false;
+      for (let i = 0; i <= 40; i++) { const [x, y, z] = proj(slerp(T.a, T.b, T.u * i / 40)); if (z > 0) { pen ? c.lineTo(x, y) : c.moveTo(x, y); pen = true; } else pen = false; }
+      c.stroke();
+    }
+    dot = T.p;
+  }
+  c.setLineDash([]);
+  const [px, py, pz] = proj(dot);
+  if (pz > 0) {
+    c.strokeStyle = '#C6F432'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, 8 + 4 * Math.sin(now / 180), 0, 7); c.stroke();
+    c.fillStyle = '#F4F1E8'; c.beginPath(); c.arc(px, py, 4.5, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+requestAnimationFrame(function introLoop(now) { if (cur === 0) drawIntro(now); requestAnimationFrame(introLoop); });
 
 // ---- Deck navigation ----
 const slides = [...document.querySelectorAll('.slide')];
+const PACE = { head: 350, tileGap: 1600, introGap: 2000, inner: 350, innerRest: 900 }; // ms
+// Every element on a slide fades in, one after another, in reading order
+slides.forEach(sl => {
+  let seq = 0;
+  [...sl.children].forEach(el => {
+    if (el.tagName === 'STYLE' || el.id === 'lbCtl' || el.id === 'mt') return;
+    const inner = [...el.querySelectorAll('.r')];
+    if (inner.length) { const base = seq; inner.forEach(x => { const d = base + Number(x.style.getPropertyValue('--d') || 0); x.style.setProperty('--d', d); seq = Math.max(seq, d + 1); }); }
+    else { el.classList.add('r'); el.style.setProperty('--d', seq++); }
+  });
+  if (sl.dataset.name === 'leaderboard' || sl.classList.contains('award')) return;
+  // explicit timings: headers one after another, then each tile on its own beat, and inside each tile
+  // its first line (the label) slightly before the rest
+  const gap = sl.dataset.name === 'intro' ? PACE.introGap : PACE.tileGap;
+  let t = sl.classList.contains('pl') ? 0 : 450, lastTile = false;
+  [...sl.querySelectorAll('.r')].forEach(el => {
+    if (el.classList.contains('tile')) {
+      t += lastTile ? gap : 600; lastTile = true;
+      el.style.animationDelay = t + 'ms';
+      [...el.children].forEach((ch, k) => { ch.classList.add('r'); ch.style.animationDelay = (t + (k ? PACE.innerRest : PACE.inner)) + 'ms'; });
+    } else if (!el.closest('.tile')) {
+      if (lastTile) t += 600; lastTile = false;
+      el.style.animationDelay = t + 'ms'; t += PACE.head;
+    }
+  });
+});
 $('bars').innerHTML = slides.map(() => '<i></i>').join('');
 const bars = [...$('bars').children];
-let cur = 0;
+let cur = 0, lastCity = null;
 function go(i) {
-  if (slides[i] && slides[i].dataset.name === 'leaderboard') requestAnimationFrame(drawBoard);
   cur = Math.max(0, Math.min(slides.length - 1, i));
-  slides.forEach((s, k) => s.classList.toggle('on', k === cur));
+  const sl = slides[cur];
+  sl.scrollTop = 0;
+  slides.forEach((s, k) => { s.classList.toggle('on', k === cur); s.classList.toggle('past', k < cur); });
   bars.forEach((b, k) => b.classList.toggle('done', k <= cur));
+  if (sl.dataset.name === 'leaderboard') { place(false); startReveal(); }
+  const isPl = sl.classList.contains('pl');
+  // the globe rides along with the screens: up into view after the awards, up and away before the group slide
+  const firstPl = slides.findIndex(x => x.classList.contains('pl'));
+  if (isPl) { cv.classList.add('show'); cv.classList.remove('up'); }
+  else {
+    cv.classList.remove('show');
+    const after = cur > firstPl;
+    if (after !== cv.classList.contains('up')) {
+      const jump = Math.abs(cur - (go.prev ?? 0)) > 1; // e.g. watch again: move it without a slide
+      if (jump) cv.style.transition = 'none';
+      cv.classList.toggle('up', after);
+      if (jump) { void cv.offsetWidth; cv.style.transition = ''; }
+    }
+  }
+  go.prev = cur;
+  if (isPl) { flyTo(sl, lastCity); lastCity = sl.dataset.city; }
+  else { G.anim++; lastCity = null; }
 }
 go(0);
 
@@ -235,20 +632,34 @@ $('deck').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b) {
     const a = b.dataset.act;
-    if (a === 'reveal') lb.revealed++;
-    if (a === 'often' || a === 'right') lb.mode = a;
-    if (a) drawBoard();
-    if (b.id === 'again') { lb.revealed = 0; lb.mode = null; drawBoard(); go(0); }
+    if (a === 'often' || a === 'right') choose(a);
+    if (b.id === 'again') { resetBoard(); go(0); }
     return;
   }
   const r = $('deck').getBoundingClientRect();
   go(e.clientX - r.left < r.width * 0.33 ? cur - 1 : cur + 1);
 });
-const ro = new ResizeObserver(() => drawBoard()); ro.observe($('lb'));
+const ro = new ResizeObserver(() => { if (!lb.busy) place(); }); ro.observe(mt);
 document.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight') go(cur + 1);
-  if (e.key === 'ArrowLeft') go(cur - 1);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') go(cur + 1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(cur - 1);
 });
+// Swipe up for the next screen, down for the previous one (a long slide scrolls first)
+let ty0 = null;
+$('deck').addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, { passive: true });
+$('deck').addEventListener('touchend', e => {
+  if (ty0 === null) return;
+  const dy = e.changedTouches[0].clientY - ty0, sl = slides[cur]; ty0 = null;
+  if (dy < -50 && sl.scrollTop + sl.clientHeight >= sl.scrollHeight - 4) go(cur + 1);
+  if (dy > 50 && sl.scrollTop <= 0) go(cur - 1);
+});
+let wheelLock = 0;
+$('deck').addEventListener('wheel', e => {
+  const sl = slides[cur], now = performance.now();
+  if (now < wheelLock || Math.abs(e.deltaY) < 20) return;
+  if (e.deltaY > 0 && sl.scrollTop + sl.clientHeight >= sl.scrollHeight - 4) { go(cur + 1); wheelLock = now + 900; }
+  if (e.deltaY < 0 && sl.scrollTop <= 0) { go(cur - 1); wheelLock = now + 900; }
+}, { passive: true });
 }
 </script>
 </body>

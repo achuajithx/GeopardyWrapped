@@ -34,6 +34,10 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .slide .r{opacity:0;transform:translateY(12px)}
 .slide.on .r{animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--base,450ms) + var(--d,0) * var(--step,160ms))}
 @keyframes rise{to{opacity:1;transform:none}}
+.postage{--r:6px;padding:calc(2.4*var(--r));transform:rotate(-2.5deg);filter:drop-shadow(0 2px 0 rgba(43,33,24,.18));
+ background:radial-gradient(var(--r),#0000 97%,#FBF6EC) round calc(-1.5*var(--r)) calc(-1.5*var(--r))/calc(3*var(--r)) calc(3*var(--r)),linear-gradient(#FBF6EC 0 0) no-repeat 50%/calc(100% - 3*var(--r)) calc(100% - 3*var(--r))}
+.postage-in{border:1.5px solid var(--ink);padding:12px 16px 16px;outline:3px solid #FBF6EC;box-shadow:inset 0 0 0 4px #FBF6EC,inset 0 0 0 5px var(--lime)}
+.postage-top{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--lime);margin-bottom:8px}
 .slide.instant .r{animation:none!important;opacity:1!important;transform:none!important}
 .slide.instant #mt{animation:none!important;opacity:1!important;transform:none!important}
 .trophy svg :is(polygon,ellipse,circle,rect:not([fill="none"]),path:not([fill="none"])){stroke:#2B2118;stroke-width:1.2px;stroke-linejoin:round}
@@ -61,7 +65,7 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .pill{display:inline-block;align-self:flex-start;background:var(--mustard);color:var(--ink);border-radius:2px 6px 6px 2px;padding:6px 14px 6px 20px;font-weight:600;font-size:14px;margin-top:10px;clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%)}
 .kicker{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--lime);font-weight:600;margin-bottom:4px}
 .stampW{position:absolute;right:20px;top:60px}
-.stamp{border:2px solid #7A2632;border-radius:6px;color:#7A2632;padding:7px 12px;transform:rotate(-9deg);font-family:Fraunces,Georgia,serif;font-weight:800;font-size:15px;letter-spacing:.1em;text-transform:uppercase;box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 4.5px #7A2632;opacity:.9}
+.stamp{width:92px;height:92px;transform:rotate(-12deg);opacity:.92}
 .btn{width:100%;height:50px;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
 .btn.sel{background:var(--lime);color:var(--bg);border-color:var(--lime)}
@@ -72,18 +76,21 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 
 <section class="slide" data-name="intro">
 <canvas id="introGlobe" class="r" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;--d:2"></canvas>
-<h1 class="r" style="font-size:64px;margin-top:58px;position:relative;--d:1">Geopardy<br>Wrapped<br><span style="color:var(--lime)">2026</span></h1>
-<p class="lede r" style="max-width:250px;font-size:17px;position:relative;--d:2">Since 31 March, eight of us tapped the globe every morning. Here is how it went.</p>
-<div style="margin-top:auto;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" id="introStats"></div>
-<div class="foot">Swipe up or tap to go on</div>
+<div class="r" style="margin-top:44px;position:relative;align-self:flex-start;max-width:300px"><div class="postage">
+<div class="postage-in">
+<h1 style="font-size:56px">Geopardy<br>Wrapped<br><span style="color:var(--lime)">2026</span></h1>
+<p class="lede" style="font-size:15.5px;margin-top:10px;color:var(--ink)">Since 31 March, eight of us tapped the globe every morning. Here is how it went.</p>
+</div></div></div>
+<div style="margin-top:auto;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px" id="introStats"></div>
+<div class="foot" style="margin-top:14px">Swipe up or tap to go on</div>
 </section>
 
 <section class="slide" data-name="leaderboard" style="padding:0;overflow:hidden">
 <svg id="mt" style="position:absolute;inset:0;width:100%;height:100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The leaderboard as a mountain climb: each player is a camp on the trail, the champion at the summit">
-<ellipse cx="200" cy="230" rx="75.0" ry="60" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="117.5" ry="94" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="160.0" ry="128" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="202.5" ry="162" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="245.0" ry="196" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="287.5" ry="230" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="330.0" ry="264" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="372.5" ry="298" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="415.0" ry="332" fill="none" stroke="#D8C6A2"/><ellipse cx="200" cy="230" rx="457.5" ry="366" fill="none" stroke="#D8C6A2"/>
+<g id="clouds"><path d="M36.0,170.0 a9.0,9.0 0 0 1 14.0,-7.0 a12.0,12.0 0 0 1 22.0,-6.0 a10.0,10.0 0 0 1 18.0,4.0 a8.0,8.0 0 0 1 14.0,9.0 z" fill="#FBF6EC" stroke="#2B2118" stroke-width="1.1" stroke-linejoin="round"/><path d="M277.5,215.0 a11.2,11.2 0 0 1 17.5,-8.8 a15.0,15.0 0 0 1 27.5,-7.5 a12.5,12.5 0 0 1 22.5,5.0 a10.0,10.0 0 0 1 17.5,11.2 z" fill="#FBF6EC" stroke="#2B2118" stroke-width="1.1" stroke-linejoin="round"/><path d="M12.8,330.0 a7.2,7.2 0 0 1 11.2,-5.6 a9.6,9.6 0 0 1 17.6,-4.8 a8.0,8.0 0 0 1 14.4,3.2 a6.4,6.4 0 0 1 11.2,7.2 z" fill="#FBF6EC" stroke="#2B2118" stroke-width="1.1" stroke-linejoin="round"/><path d="M299.4,345.0 a8.1,8.1 0 0 1 12.6,-6.3 a10.8,10.8 0 0 1 19.8,-5.4 a9.0,9.0 0 0 1 16.2,3.6 a7.2,7.2 0 0 1 12.6,8.1 z" fill="#FBF6EC" stroke="#2B2118" stroke-width="1.1" stroke-linejoin="round"/><path d="M106.2,105.0 a6.3,6.3 0 0 1 9.8,-4.9 a8.4,8.4 0 0 1 15.4,-4.2 a7.0,7.0 0 0 1 12.6,2.8 a5.6,5.6 0 0 1 9.8,6.3 z" fill="#FBF6EC" stroke="#2B2118" stroke-width="1.1" stroke-linejoin="round"/></g>
 <polygon points="-60,700 10,600 28,560 40,520 52,500 70,470 85,452 98,430 104,405 118,385 122,350 138,330 150,305 158,280 166,250 172,222 180,200 190,180 200,152 208,170 216,182 224,206 232,226 244,240 255,258 262,290 272,318 285,350 292,380 305,400 318,430 330,470 352,540 400,700" fill="#EADCC0" stroke="#2B2118" stroke-width="1.6" stroke-linejoin="round"/>
 <polygon points="200,152 208,170 216,182 224,206 232,226 244,240 255,258 262,290 272,318 285,350 292,380 305,400 318,430 330,470 352,540 400,700 300,700 268,560 246,430 226,310 212,220" fill="#E0CFAE"/>
-<g stroke="#2B2118" stroke-width=".7" opacity=".35"><line x1="232" y1="230" x2="252.0" y2="240"/><line x1="235" y1="246" x2="255.6" y2="256"/><line x1="238" y1="262" x2="259.2" y2="272"/><line x1="241" y1="278" x2="262.8" y2="288"/><line x1="244" y1="294" x2="266.4" y2="304"/><line x1="247" y1="310" x2="270.0" y2="320"/><line x1="250" y1="326" x2="273.6" y2="336"/><line x1="253" y1="342" x2="277.2" y2="352"/><line x1="256" y1="358" x2="280.8" y2="368"/><line x1="259" y1="374" x2="284.4" y2="384"/><line x1="262" y1="390" x2="288.0" y2="400"/><line x1="265" y1="406" x2="291.6" y2="416"/><line x1="268" y1="422" x2="295.2" y2="432"/><line x1="271" y1="438" x2="298.8" y2="448"/><line x1="274" y1="454" x2="302.4" y2="464"/><line x1="277" y1="470" x2="306.0" y2="480"/><line x1="280" y1="486" x2="309.6" y2="496"/><line x1="283" y1="502" x2="313.2" y2="512"/><line x1="286" y1="518" x2="316.8" y2="528"/><line x1="289" y1="534" x2="320.4" y2="544"/><line x1="292" y1="550" x2="324.0" y2="560"/><line x1="295" y1="566" x2="327.6" y2="576"/><line x1="298" y1="582" x2="331.2" y2="592"/><line x1="301" y1="598" x2="334.8" y2="608"/><line x1="304" y1="614" x2="338.4" y2="624"/><line x1="307" y1="630" x2="342.0" y2="640"/></g>
+
 <polygon points="-60,700 18,580 44,566 62,548 92,600 120,700" fill="#E5D6B8" stroke="#2B2118" stroke-width="1.2"/>
 <polygon points="232,700 276,590 300,548 318,534 336,520 360,540 400,700" fill="#E5D6B8" stroke="#2B2118" stroke-width="1.2"/>
 <rect x="-400" y="640" width="1200" height="400" fill="#E5D6B8"/>
@@ -92,15 +99,7 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 <g id="trees"></g>
 <path id="done" d="" fill="none" stroke="#C65D3B" stroke-dasharray="6 5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
 <g id="camps"></g>
-<g id="climber"><g id="cfig">
-<line id="leg1" x1="0" y1="-6" x2="-2" y2="0" stroke="#2B2118" stroke-width="1.7" stroke-linecap="round"/><line id="leg2" x1="0" y1="-6" x2="2" y2="0" stroke="#2B2118" stroke-width="1.7" stroke-linecap="round"/>
-<g id="pf3"><line x1="-6.6" y1="-18" x2="-7.6" y2="-25" stroke="#2B2118" stroke-width=".8"/><polygon points="-7.6,-25 -11.4,-24 -7.3,-22.8" fill="#C65D3B"/></g>
-<g id="pf2"><line x1="-5" y1="-18" x2="-5.6" y2="-27" stroke="#2B2118" stroke-width=".8"/><polygon points="-5.6,-27 -9.8,-25.9 -5.4,-24.6" fill="#C65D3B"/></g>
-<g id="pf1"><line x1="-3.4" y1="-18" x2="-3.6" y2="-29.5" stroke="#2B2118" stroke-width=".9"/><polygon points="-3.6,-29.5 -8.4,-28.2 -3.5,-26.8" fill="#D9A441"/></g>
-<rect x="-7.6" y="-19" width="5.6" height="12" rx="1.6" fill="#2F5D50"/><rect x="-8" y="-8.4" width="6.4" height="2.4" rx="1.2" fill="#C65D3B"/><line x1="-7.6" y1="-14" x2="-2" y2="-14" stroke="#2B2118" stroke-width=".5" opacity=".5"/>
-<rect x="-2.6" y="-13.5" width="5.4" height="8" rx="2" fill="#C65D3B"/>
-<circle cx="0.4" cy="-16" r="2.5" fill="#e9c9a8"/><path d="M-2.5,-16 Q0.4,-21 3.3,-16 Z" fill="#8a6f4a"/><rect x="-2.6" y="-16.6" width="6" height="1.3" rx="0.6" fill="#d9c7a0"/>
-</g></g>
+<g id="climber"><g id="cfig"></g></g>
 </svg>
 <div style="position:absolute;left:0;right:0;top:0;padding:52px 22px 16px;background:linear-gradient(#F2E8D5 75%,rgba(242,232,213,0))">
 <div class="eyebrow" style="margin-top:0;font-family:Fraunces,serif;font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-.02em">The leaderboard</div>
@@ -161,11 +160,11 @@ const DATA = {
     ['medal', 'Most daily wins', 'Goti', '158 days', 'with the top score of everyone who posted'],
     ['calendar', 'Longest streak', 'Rex', '128 days', 'in a row without missing a morning'],
     ['chart', 'Most improved', 'Hari', '+39', 'average up from 860 to 899 after August'],
-    ['coaster', 'Rollercoaster', 'Stu', '100 → 0', 'a perfect round and a zero on the same day, 26 June']
+    ['coaster', 'Rollercoaster', 'Stu', '100 · 97 · 99 · 58 · 0', 'her five rounds on 26 June: the biggest swing anyone had in a single day']
   ],
   // [name, tag, rank, average, best score, best date, perfect 100s, city, insights [big, text, label]]
   players: [
-    ["Karim", "The Tourist", 7, 837.6, 954, "17 June", 1, "Kochi", [["+0.7", "Edged Rex on average. Only just.", "Photo finish"], ["87.0", "Round 4 average: only 1.7 points off the group average, his best round against the group.", "Round 4 regular"], ["73.8", "Round 5 average, joint lowest in the group.", "Round 5 blues"], ["599", "His worst day, on 25 June, thanks to a 0 in round 5.", "Season low"]]], ["Rex", "Always There, Never First", 8, 836.9, 974, "18 May", 6, "Bengaluru", [["128 days", "Longest streak in the group. Nobody showed up more.", "Iron streak"], ["91", "Days finishing last of everyone who posted.", "Bottom of the day"], ["5", "Rounds scored zero, the most in the group.", "Zero club"]]], ["Pam", "The Ghost", 5, 868.8, 968, "16 May", 6, "Bengaluru", [["88.9", "Round 4 average, her strongest round: the only one where she beats the group average.", "Round 4 specialist"], ["905", "Average on Mondays, her best day of the week.", "Monday energy"], ["4", "Games since August, after 53 before it.", "Gone quiet"]]], ["Hari", "The Comeback Kid", 4, 874.9, 979, "15 July", 7, "Bengaluru", [["82.4", "Round 5 average, third best in the group. Below the group average in rounds 1 to 4, then above it in round 5, the round that counts triple. Like Dhoni, he finishes it off.", "Thala for a reason"], ["+39", "Average up from 860 to 899 after August. Most improved in the group.", "Most improved"], ["32–55", "Head to head against Shrinitz.", "Head to head"], ["587", "Day one, 31 March. Still his worst score of the season.", "Rough start"]]], ["Shrinitz", "The Sprinter", 3, 882.1, 973, "23 May", 18, "Bengaluru", [["78–29", "Head to head against Rex.", "Head to head"], ["23", "Days over 950, third most in the group.", "950 club"], ["4 of 5", "Rounds where she beats the group average.", "Above average"], ["79.6", "Round 5 average: 15 points below her round 1. On 21 June she scored 4 in it.", "The one that got away"]]], ["Stu", "The Rollercoaster", 6, 858.1, 984, "23 May", 64, "London", [["95.4", "Round 1 average: the second-best opener in the group, behind only Goti.", "The opener"], ["7th", "Where that opener ranks by round 5, with a 77.0 average.", "Running out of steam"], ["100 → 0", "26 June: a perfect first round and a zero in the last.", "Rollercoaster"], ["524", "4 October: the lowest score anyone posted all season.", "Season low"], ["75–39", "Head to head against Rex.", "Head to head"]]], ["Chu", "The Sharpshooter", 2, 894.4, 984, "15 July", 154, "London", [["2nd", "In average, perfect 100s, daily wins, days over 950, consistency, round 5 average and days with every round 95+. Joint 2nd on best day too. Always behind Goti.", "Second in everything"], ["45", "Days he beat Goti, more than anyone else managed. Goti still won 143. And no, the 1,822 on 16 June does not count.", "Goti's nemesis"], ["100–41", "Head to head against Stu.", "The London derby"], ["117–33", "Head to head against Rex.", "Head to head"]]], ["Goti", "The Final Boss", 1, 931.7, 993, "27 November", 224, "Dubai", [["158", "Days with the top score. Last only once all season.", "Daily winner"], ["99", "Days over 950. Chu is next with 43.", "950 club"], ["4", "Scores of 990 or more. Nobody else got above 984.", "990 club"], ["695", "21 November, his only score under 700. Six days later he posted his best ever, 993.", "Even bosses blink"]]]],
+    ["Karim", "The Summer Tourist", 7, 837.6, 954, "17 June", 1, "Kochi", [["+0.7", "Edged Rex on average. Only just.", "Photo finish"], ["87.0", "Round 4 average: only 1.7 points off the group average, his best round against the group.", "Round 4 regular"], ["73.8", "Round 5 average, joint lowest in the group.", "Round 5 blues"], ["599", "His worst day, on 25 June, thanks to a 0 in round 5.", "Season low"]]], ["Rex", "The Unbreakable", 8, 836.9, 974, "18 May", 6, "Bengaluru", [["128 days", "Longest streak in the group. Nobody showed up more.", "Iron streak"], ["91", "Days finishing last of everyone who posted.", "Bottom of the day"], ["5", "Rounds scored zero, the most in the group.", "Zero club"]]], ["Pam", "The Comet", 5, 868.8, 968, "16 May", 6, "Bengaluru", [["88.9", "Round 4 average, her strongest round: the only one where she beats the group average.", "Round 4 specialist"], ["905", "Average on Mondays, her best day of the week.", "Monday energy"], ["4", "Games since August, after 53 before it.", "Gone quiet"]]], ["Hari", "The Finisher", 4, 874.9, 979, "15 July", 7, "Bengaluru", [["82.4", "Round 5 average, third best in the group. Below the group average in rounds 1 to 4, then above it in round 5, the round that counts triple. Like Dhoni, he finishes it off.", "Thala for a reason"], ["+39", "Average up from 860 to 899 after August. Most improved in the group.", "Most improved"], ["32–55", "Head to head against Shrinitz.", "Head to head"], ["587", "Day one, 31 March. Still his worst score of the season.", "Rough start"]]], ["Shrinitz", "The Natural", 3, 882.1, 973, "23 May", 18, "Bengaluru", [["78–29", "Head to head against Rex.", "Head to head"], ["23", "Days over 950, third most in the group.", "950 club"], ["4 of 5", "Rounds where she beats the group average.", "Above average"], ["79.6", "Round 5 average: 15 points below her round 1. On 21 June she scored 4 in it.", "The one that got away"]]], ["Stu", "The Rollercoaster", 6, 858.1, 984, "23 May", 64, "London", [["95.4", "Round 1 average: the second-best opener in the group, behind only Goti.", "The opener"], ["7th", "Where that opener ranks by round 5, with a 77.0 average.", "Running out of steam"], ["100 · 97 · 99 · 58 · 0", "Her five rounds on 26 June: the biggest swing anyone had in a single day.", "Rollercoaster"], ["524", "4 October: the lowest score anyone posted all season.", "Season low"], ["75–39", "Head to head against Rex.", "Head to head"]]], ["Chu", "The Chaser", 2, 894.4, 984, "15 July", 154, "London", [["2nd", "In average, perfect 100s, daily wins, days over 950, consistency, round 5 average and days with every round 95+. Joint 2nd on best day too. Always behind Goti.", "Second in everything"], ["45", "Days he beat Goti, more than anyone else managed. Goti still won 143. And no, the 1,822 on 16 June does not count.", "Goti's nemesis"], ["100–41", "Head to head against Stu.", "The London derby"], ["117–33", "Head to head against Rex.", "Head to head"]]], ["Goti", "The Final Boss", 1, 931.7, 993, "27 November", 224, "Dubai", [["158", "Days with the top score. Last only once all season.", "Daily winner"], ["99", "Days over 950. Chu is next with 43.", "950 club"], ["4", "Scores of 990 or more. Nobody else got above 984.", "990 club"], ["695", "21 November, his only score under 700. Six days later he posted his best ever, 993.", "Even bosses blink"]]]],
   trend: [['Apr', 868.6], ['May', 877.3], ['Jun', 880.1], ['Jul', 863.4], ['Aug', 886.6], ['Sep', 885.6], ['Oct', 888.5], ['Nov', 898.0]],
   group: [['21 Jul', 'our nightmare day: 692 average across 6 of us'], ['24', 'photo finishes: same score, same day'], ['13', 'days when all 8 of us posted. Full house.'], ['Sun', 'Sunday scaries: our worst day, 869 average'], ['Thu', 'Thursday is our best day, 892 average']],
   outro: [['Round 5', 'hardest round, 80.7 avg'], ['15 Nov', 'best group day, 974 avg']]
@@ -184,7 +183,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const $ = id => document.getElementById(id);
 
 $('introStats').innerHTML = DATA.intro.map(([n, l, hi], k) =>
-  `<div class="tile r" style="background:#F7F0E1"><div class="num" style="font-size:24px${hi ? ';color:var(--lime)' : ''}">${esc(n)}</div><small>${esc(l)}</small></div>`).join('');
+  `<div class="tile r" style="background:#F7F0E1;padding:8px 8px 9px"><div class="num" style="font-size:20px${hi ? ';color:var(--lime)' : ''}">${esc(n)}</div><small style="font-size:11px;line-height:1.25;display:block;margin-top:2px">${esc(l)}</small></div>`).join('');
 
 // Gold trophies, drawn as simple 3D forms in a 240 x 300 box: each top sits on the same stem and stone pedestal
 const G1 = '#E8B931', G2 = '#B8871B', G3 = '#FFE08A', G4 = '#8a6414', NV = '#3a3024', CO = '#C65D3B';
@@ -235,10 +234,10 @@ ${box(36, 232, 168, 58, 26, '#4a3a2a', '#5c4a37', '#36291d')}
 $('awardSlides').outerHTML = DATA.awards.map(([shape, title, who, stat, line], i) => `
 <section class="slide award" data-name="award-${i + 1}" style="align-items:center;justify-content:center;text-align:center;padding-bottom:70px">
 <div class="r trophy" style="width:min(74vw,290px);margin-top:4px;animation-delay:500ms">${trophy(shape, title)}</div>
-<p class="r" style="margin:6px 0 0;color:var(--dim);font-size:15px;animation-delay:2300ms">goes to…</p>
-<h1 class="r" style="font-size:46px;margin-top:6px;animation-delay:4000ms">${esc(who)}</h1>
-<div class="r num" style="font-size:30px;color:var(--lime);margin-top:6px;animation-delay:4700ms">${esc(stat)}</div>
-<p class="lede r" style="font-size:14px;max-width:280px;animation-delay:5300ms">${esc(line)}</p>
+<p class="r" style="margin:6px 0 0;color:var(--dim);font-size:15px;animation-delay:1400ms">goes to…</p>
+<h1 class="r" style="font-size:46px;margin-top:6px;animation-delay:3100ms">${esc(who)}</h1>
+<div class="r num" style="font-size:${stat.length > 12 ? 24 : 30}px;color:var(--lime);margin-top:6px;white-space:nowrap;animation-delay:3800ms">${esc(stat)}</div>
+<p class="lede r" style="font-size:14px;max-width:280px;animation-delay:4400ms">${esc(line)}</p>
 </section>`).join('');
 
 const MONTHS = DATA.trend.map(t => t[0]);
@@ -255,11 +254,18 @@ ${scores.map((v, i) => v ? `<rect x="${X(i).toFixed(1)}" y="${Y(v).toFixed(1)}" 
 ${ticks.map(([i, m]) => `<text x="${X(i)}" y="118" fill="rgba(43,33,24,.72)" font-size="11">${m}</text>`).join('')}
 </svg>`;
 }
+const stamp = city => `<svg viewBox="0 0 100 100" width="92" height="92" role="img" aria-label="${esc(city)}">
+<defs><path id="arc-${esc(city)}" d="M18,52 A32,32 0 1 1 82,52"/></defs>
+<circle cx="50" cy="50" r="46" fill="none" stroke="#7A2632" stroke-width="2.4"/><circle cx="50" cy="50" r="40" fill="none" stroke="#7A2632" stroke-width="1"/>
+<text font-family="Fraunces, Georgia, serif" font-weight="800" font-size="${city.length > 7 ? 11.5 : 13}" letter-spacing="1.5" fill="#7A2632"><textPath href="#arc-${esc(city)}" startOffset="50%" text-anchor="middle">${esc(city.toUpperCase())}</textPath></text>
+<polygon points="50,52 53,60 61.5,60.3 54.8,65.5 57.3,73.6 50,68.8 42.7,73.6 45.2,65.5 38.5,60.3 47,60" fill="#7A2632"/>
+<line x1="24" y1="78" x2="38" y2="78" stroke="#7A2632" stroke-width="1"/><line x1="62" y1="78" x2="76" y2="78" stroke="#7A2632" stroke-width="1"/>
+</svg>`;
 const TZ_OF = { Kochi: 'IST', Bengaluru: 'IST', London: 'GMT', Dubai: 'GST' };
 const label = (t, c, d) => `<div class="r" style="margin-top:18px;font-size:12.5px;font-weight:600;color:${c};--d:${d}">${esc(t)}</div>`;
 $('players').outerHTML = DATA.players.map(([name, tag, rank, avg, best, bestDate, hundreds, city, insights], i) => `
 <section class="slide pl" data-name="player-${i + 1}" data-city="${esc(city)}">
-<div class="stampW r"><div class="stamp">${esc(city)}</div></div>
+<div class="stampW r"><div class="stamp">${stamp(city)}</div></div>
 <h1 class="r" style="font-size:48px;margin-top:22px;max-width:62%">${esc(name)}</h1>
 <span class="pill r" style="--d:1">${esc(tag)}</span>
 <p class="lede r" style="font-size:14px;--d:2">#${rank} on the leaderboard</p>
@@ -271,7 +277,7 @@ $('players').outerHTML = DATA.players.map(([name, tag, rank, avg, best, bestDate
 ${label('Every day this season', 'var(--dim)', 4)}
 <div class="tile r" style="margin-top:8px;padding:10px 8px 4px;background:#F7F0E1;--d:4">${dailyChart(DAILY[name] || [], avg)}</div>
 ${label(DATA.labels.insights, 'var(--dim)', 5)}
-${insights.map(([n, t, k], j) => `<div class="tile ins r" style="margin-top:8px;--d:${6 + j}">${k ? `<span class="kicker">${esc(k)}</span>` : ''}<div class="num" style="font-size:26px">${esc(n)}</div><div style="font-size:14px">${esc(t)}</div></div>`).join('')}
+${insights.map(([n, t, k], j) => `<div class="tile ins r" style="margin-top:8px;--d:${6 + j}">${k ? `<span class="kicker">${esc(k)}</span>` : ''}<div class="num" style="font-size:${n.length > 12 ? 21 : 26}px;white-space:nowrap">${esc(n)}</div><div style="font-size:14px">${esc(t)}</div></div>`).join('')}
 <div class="foot" style="padding-bottom:8px">Swipe up for the next one</div>
 </section>`).join('');
 
@@ -335,7 +341,7 @@ const cum = [0]; segs.forEach(p => cum.push(cum[cum.length - 1] + p.len));
     w += rnd() > .5 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" opacity="${(.35 + dens * .5).toFixed(2)}"/>`
       : `<polygon points="${(x - r * 1.8).toFixed(1)},${(y + r * .6).toFixed(1)} ${x.toFixed(1)},${(y - r).toFixed(1)} ${(x + r * 2).toFixed(1)},${(y + r * .7).toFixed(1)}" opacity="${(.35 + dens * .5).toFixed(2)}"/>`;
   }
-  $('trees').innerHTML = t; $('snow').insertAdjacentHTML('beforeend', w);
+  $('trees').innerHTML = t;
 }
 const lb = { mode: null, busy: false, timers: [], started: false, flags: [], cam: [0, 0], raf: 0, trailD: '' };
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -352,10 +358,32 @@ function follow(q, snap) {
   view(lb.cam[0], lb.cam[1], w, h);
 }
 function partial(seg, len) { let d = ''; const st = Math.max(1.5, seg.len / 60); for (let l = st; l < len; l += st) { const q = seg.getPointAtLength(l); d += 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1); } const q = seg.getPointAtLength(len); return d + 'L' + q.x.toFixed(1) + ',' + q.y.toFixed(1); }
+// The climber: fur hat, terracotta jacket, green pack with flags, trekking pole; legs and arm swing as he walks
+const INKc = '#2B2118';
+function climberLeg(a, front) {
+  const th = a * 0.5, kn = Math.max(0, -a) * 0.9 + 0.15, kx = Math.sin(th) * 5.2, ky = -10 + Math.cos(th) * 5.2, fx = kx + Math.sin(th - kn) * 5.4, fy = ky + Math.cos(th - kn) * 5.4;
+  const d = `M0,-10 L${kx.toFixed(2)},${ky.toFixed(2)} L${fx.toFixed(2)},${fy.toFixed(2)}`;
+  return `<path d="${d}" fill="none" stroke="${INKc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${front ? '#4a3a2a' : '#3a2d20'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M${(fx - 1.4).toFixed(2)},${(fy - 1).toFixed(2)} h3.6 q1.4,0 1.4,1.2 v.6 h-5.4 z" fill="${INKc}"/>`;
+}
+function climberSvg(t, left) {
+  const a = Math.sin(t), b = -Math.abs(Math.sin(t)) * .7, arm = -a * 0.5, hx = 2.6 + Math.sin(0.5 + arm) * 5, hy = -18 + Math.cos(0.5 + arm) * 5;
+  const flag = (x1, y1, x2, y2, c, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INKc}" stroke-width=".7"/><polygon points="${x2},${y2} ${x2 - w},${y2 + 1.3} ${x2 + .2},${y2 + 2.6}" fill="${c}" stroke="${INKc}" stroke-width=".5"/>`;
+  return `${climberLeg(-a, false)}<g transform="translate(0,${b.toFixed(2)})">
+${left > 2 ? flag(-8, -24.5, -9.6, -30.5, '#C65D3B', 4) : ''}${left > 1 ? flag(-6.2, -25, -7.2, -32.5, '#C65D3B', 4.2) : ''}${left > 0 ? flag(-4.2, -25, -4.6, -35, '#D9A441', 4.8) : ''}
+<rect x="-10.4" y="-25.5" width="8.6" height="15" rx="2.4" fill="#2F5D50" stroke="${INKc}" stroke-width=".8"/><rect x="-10.4" y="-25.5" width="8.6" height="5" rx="2.2" fill="#3E6E5F" stroke="${INKc}" stroke-width=".6"/><rect x="-9.4" y="-17" width="4" height="4.2" rx="1" fill="#3E6E5F" stroke="${INKc}" stroke-width=".5"/>
+</g>${climberLeg(a, true)}<g transform="translate(0,${b.toFixed(2)})">
+<path d="M-2.4,-22 Q2.8,-23.4 4,-19.6 L4.4,-11.4 Q1,-9.6 -2.8,-10.6 Z" fill="#C65D3B" stroke="${INKc}" stroke-width=".8" stroke-linejoin="round"/><line x1="2.6" y1="-21" x2="3.4" y2="-11.6" stroke="${INKc}" stroke-width=".4"/>
+<line x1="${hx.toFixed(2)}" y1="${hy.toFixed(2)}" x2="${(hx + 3 + a * 1.5).toFixed(2)}" y2="${(-b).toFixed(2)}" stroke="${INKc}" stroke-width=".8"/>
+<path d="M1.6,-20.6 L${hx.toFixed(2)},${hy.toFixed(2)}" fill="none" stroke="${INKc}" stroke-width="3" stroke-linecap="round"/><path d="M1.6,-20.6 L${hx.toFixed(2)},${hy.toFixed(2)}" fill="none" stroke="#B04E30" stroke-width="1.9" stroke-linecap="round"/><circle cx="${hx.toFixed(2)}" cy="${hy.toFixed(2)}" r="1.1" fill="${INKc}"/>
+<circle cx="1.4" cy="-26.2" r="3.3" fill="#e9c9a8" stroke="${INKc}" stroke-width=".7"/><circle cx="3" cy="-26.6" r=".45" fill="${INKc}"/><path d="M4.6,-26 q.8,.5 0,.9" fill="none" stroke="${INKc}" stroke-width=".4"/>
+<path d="M-2.2,-26.8 Q-2,-32 1.4,-32.2 Q4.8,-32 4.9,-27.4 Z" fill="#8a6f4a" stroke="${INKc}" stroke-width=".7"/><rect x="-2.6" y="-28.4" width="7.8" height="2" rx="1" fill="#d9c7a0" stroke="${INKc}" stroke-width=".5"/><path d="M-1.8,-26.6 Q-2.8,-23.6 -1,-23" fill="#d9c7a0" stroke="${INKc}" stroke-width=".5"/>
+</g>`;
+}
+let lastPose = [0, 0, 1, 0];
 function pose(x, y, dir, t) {
-  clb.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${dir * 1.05},1.05)`);
-  const sw = Math.sin(t / 120) * 2.2; leg1.setAttribute('x2', (-sw).toFixed(2)); leg2.setAttribute('x2', sw.toFixed(2));
-  fig.setAttribute('transform', `translate(0,${(-Math.abs(Math.sin(t / 120)) * 0.8).toFixed(2)})`);
+  lastPose = [x, y, dir, t];
+  clb.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${(dir * 0.72).toFixed(2)},0.72)`);
+  fig.innerHTML = climberSvg(t ? t / 180 : 0, lb.packLeft ?? N);
 }
 const mctx = document.createElement('canvas').getContext('2d');
 function textW(t, font) { mctx.font = font; return mctx.measureText(t).width; }
@@ -368,7 +396,7 @@ function flagSvg(f, vi) {
 <text x="${cx.toFixed(1)}" y="${(by + fs1 + 2).toFixed(1)}" text-anchor="middle" fill="#2B2118" font-family="Fraunces, serif" font-size="${fs1}" font-weight="800">${esc(name)}</text>
 <text x="${cx.toFixed(1)}" y="${(by + fs1 + fs2 + 4).toFixed(1)}" text-anchor="middle" fill="#2B2118" fill-opacity=".8" font-family="Inter, sans-serif" font-size="${fs2}">${sub}</text>`;
 }
-function packFlags(left) { ['pf1', 'pf2', 'pf3'].forEach((id, k) => { $(id).style.display = left > k ? '' : 'none'; }); }
+function packFlags(left) { lb.packLeft = left; pose(...lastPose); }
 function plant(i) {
   packFlags(N - i - 1);
   const g = document.createElementNS(NS, 'g'), f = { p: CLIMB[i], g, vi: i + 1 };
@@ -552,12 +580,12 @@ function drawIntro(now) {
   if (!W) return;
   if (ig.width !== Math.round(W * dpr)) { ig.width = W * dpr; ig.height = H * dpr; }
   const c = ictx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-  const R = Math.min(W * 0.55, H * 0.32), X0 = W * 0.6, Y0 = H * 0.47, A = 0.68;
+  const R = Math.min(W * 0.62, H * 0.36), X0 = W * 0.6, Y0 = H * 0.66, A = 0.68;
   const ph = now % TURN, lo = 88 - ph * SPIN, la = 22;
   const sl = Math.sin(lo * rad), cl = Math.cos(lo * rad), sp = Math.sin(la * rad), cp = Math.cos(la * rad);
   const E = [-sl, cl, 0], Nn = [-sp * cl, -sp * sl, cp], C = [cp * cl, cp * sl, sp];
   const proj = v => [X0 + R * (v[0] * E[0] + v[1] * E[1]), Y0 - R * (v[0] * Nn[0] + v[1] * Nn[1] + v[2] * Nn[2]), v[0] * C[0] + v[1] * C[1] + v[2] * C[2]];
-  c.globalAlpha = A; c.fillStyle = '#EADCC0'; c.beginPath(); c.arc(X0, Y0, R, 0, 7); c.fill();
+  c.globalAlpha = A; c.fillStyle = '#B7CDD3'; c.beginPath(); c.arc(X0, Y0, R, 0, 7); c.fill(); // sea blue on the title globe only
   c.strokeStyle = 'rgba(43,33,24,.6)'; c.lineWidth = 1.4; c.stroke();
   c.fillStyle = '#2B2118'; const sz = Math.max(1.1, R / 165);
   for (const v of LV) { const [x, y, z] = proj(v); if (z > 0) { c.globalAlpha = A * (0.18 + 0.6 * z); c.fillRect(x - sz / 2, y - sz / 2, sz, sz); } }
